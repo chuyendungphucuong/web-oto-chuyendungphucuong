@@ -56,7 +56,38 @@ export async function POST({ request }) {
       });
     }
 
-    return new Response(JSON.stringify({ success: true, message: 'Đã xóa sản phẩm và dọn dẹp hình ảnh thành công!' }), {
+    // Tự động ghi Redirect 301 vào public/_redirects để tránh lỗi 404 trên Google Search Console
+    try {
+      const publicDir = path.resolve(process.cwd(), 'public');
+      if (!fs.existsSync(publicDir)) fs.mkdirSync(publicDir, { recursive: true });
+
+      const redirectsPath = path.join(publicDir, '_redirects');
+      const targetUrl = targetVehicle?.subKey
+        ? `/danh-muc/${targetVehicle.subKey}`
+        : targetVehicle?.category
+          ? `/danh-muc/${targetVehicle.category}`
+          : '/san-pham';
+
+      const fromPath = `/san-pham/${slug}`;
+      const newRule = `${fromPath} ${targetUrl} 301`;
+
+      let existingContent = fs.existsSync(redirectsPath)
+        ? fs.readFileSync(redirectsPath, 'utf-8')
+        : '';
+
+      const alreadyExists = existingContent
+        .split('\n')
+        .some((line) => line.trim().startsWith(`${fromPath} `));
+
+      if (!alreadyExists) {
+        const prefix = existingContent.length > 0 && !existingContent.endsWith('\n') ? '\n' : '';
+        fs.writeFileSync(redirectsPath, existingContent + prefix + newRule + '\n', 'utf-8');
+      }
+    } catch (redirectErr) {
+      console.error('Không thể ghi Redirect 301:', redirectErr);
+    }
+
+    return new Response(JSON.stringify({ success: true, message: 'Đã xóa sản phẩm, dọn ảnh và tự động tạo Redirect 301 thành công!' }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
     });
