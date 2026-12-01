@@ -296,6 +296,193 @@ filteredVehicles.forEach((v: any) => {
 });
 const availableBrands = Array.from(brandCountMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 
+
+
+// --- START CATEGORY_AI_SUMMARY ---
+const CATEGORY_AI_SUMMARY: Record<string, {
+  badge: string;
+  heading: string;
+  summary: string;
+  headers: string[];
+  rows: string[][];
+}> = {
+  'xe-tai-chuyen-dung': {
+    badge: 'Tóm Tắt Nhanh Cho Chủ Đầu Tư',
+    heading: 'Tổng Quan Các Nhóm Xe Chuyên Dùng Chủ Lực Tại Ô Tô Phú Cường',
+    summary: 'Ô Tô Chuyên Dùng Phú Cường trực tiếp thiết kế, đóng mới và phân phối đầy đủ các dòng xe chuyên dùng chuẩn QCVN 09:2024/BGTVT tại xưởng Bình Chánh, TP.HCM. Hỗ trợ vay ngân hàng 65% – 85%, vốn đối ứng nhận xe chỉ từ ~20%, giao xe và đăng kiểm trọn gói toàn quốc.',
+    headers: ['Nhóm xe chuyên dùng', 'Phân khúc tải / dung tích', 'Nền xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Xe bồn chở cám', '8 – 21 tấn | 14 – 36 khối', 'JAC, Isuzu, Chenglong, FAW', 'Nhà máy cám, trang trại chăn nuôi quy mô vừa & lớn'],
+      ['Xe cứu hộ giao thông', '2,45 – 15 tấn (2 & 3 chức năng)', 'Isuzu, Foton, Dongfeng, Howo', 'Cứu hộ nội đô, cao tốc, xử lý tai nạn & kéo xe nặng'],
+      ['Xe tải & Đầu kéo gắn cẩu', 'Cẩu 3 – 15 tấn (Unic, Tadano, Soosan)', 'Vĩnh Phát, Hino, Chenglong, Howo', 'Chở sắt thép 6m, vật tư điện lực, lắp dựng kết cấu thép'],
+      ['Xe nâng đầu & Môi trường', '5 – 18 tấn | Bồn 4 – 16 khối', 'Dongfeng, Isuzu, JAC, Howo', 'Chở máy công trình, rửa đường tưới cây, hút chất thải']
+    ]
+  },
+  'bon-thuc-pham': {
+    badge: 'Tóm Tắt Nhanh Cho Chủ Đầu Tư',
+    heading: 'Chọn Nhanh Cấu Hình Xe Bồn Chở Cám Theo Quy Mô Trang Trại',
+    summary: 'Xe bồn chở thức ăn chăn nuôi tại Ô Tô Chuyên Dùng Phú Cường đạt chuẩn QCVN 09:2024/BGTVT, thể tích từ 14 đến 36 khối, tùy chọn Thép SS400 hoặc Inox SUS304 dày 3 – 5 mm. Hệ thống xả trục vít giữ nguyên viên cám, bồn thổi khí nén phù hợp bơm vượt tường rào cách ly; vốn đối ứng chỉ từ ~20%.',
+    headers: ['Phân khúc xe', 'Tải trọng / Thể tích', 'Hệ thống xả', 'Vật liệu bồn', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['2 chân (JAC N900, Hino, Isuzu)', '8 – 9 tấn | 14 – 16 khối', 'Trục vít thủy lực / Thổi khí nén', 'Thép SS400 / Inox 304', 'Đường liên xã hẹp, cầu tải thấp, trang trại vừa'],
+      ['3 chân (Isuzu FVM, Dongfeng)', '13 – 15 tấn | 24 – 26 khối', 'Trục vít / Khí nén + Điện 3 pha', 'Thép SS400 / Inox 304', 'Đại lý cám lớn, trang trại chăn nuôi công nghiệp'],
+      ['4 chân (Chenglong H7, FAW JH6)', '16 – 17 tấn | 28 – 29 khối', 'Trục vít / Khí nén + Điện 3 pha', 'Thép SS400 / Inox 304', 'Chạy tuyến nhà máy – trại tập trung, tối ưu chi phí'],
+      ['5 chân (Chenglong H7 10x4)', '19 – 21 tấn | 34 – 36 khối', 'Trục vít / Khí nén + Điện 3 pha', 'Thép SS400 / Inox 304', 'Vận tải cám xá đường dài liên tỉnh cho tập đoàn lớn']
+    ]
+  },
+  'cuu-ho': {
+    badge: 'Tóm Tắt Nhanh Cho Đơn Vị Cứu Hộ',
+    heading: 'Đối Chiếu Cấu Hình Xe Cứu Hộ Giao Thông 2 & 3 Chức Năng',
+    summary: 'Xe cứu hộ giao thông tại Phú Cường đạt chuẩn đăng kiểm QCVN 09:2024/BGTVT, cung cấp đủ cấu hình 2 chức năng (sàn trượt + càng kéo) và 3 chức năng gắn cẩu 3 – 15 tấn. Hỗ trợ vay ngân hàng 65% – 85%, vốn đối ứng chỉ từ ~20%, giao xe sẵn sàng khai thác ngay.',
+    headers: ['Phân khúc cứu hộ', 'Tải trọng chở', 'Cơ cấu chuyên dùng', 'Nền xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Sàn trượt 2 chức năng (Nhẹ)', '2,45 – 3,49 tấn', 'Sàn trượt thủy lực + Tời + Càng kéo', 'Isuzu, Foton, Hyundai', 'Cứu hộ nội đô, hẻm nhỏ, chở xe du lịch 4–7 chỗ'],
+      ['Sàn trượt 2 chức năng (Trung)', '5 – 7 tấn', 'Sàn trượt dài 6m + Tời kéo 5–8 tấn', 'Dongfeng, Hino, Isuzu', 'Chở xe bán tải, SUV, xe tải nhẹ trên quốc lộ & cao tốc'],
+      ['Cứu hộ 3 chức năng gắn cẩu', '5 – 15 tấn', 'Sàn trượt + Càng kéo + Cẩu 3–15 tấn', 'Howo, Chenglong, Dongfeng', 'Cứu hộ tai nạn nặng, cẩu xe lật hầm/mương, kéo xe tải lớn']
+    ]
+  },
+  'nang-dau': {
+    badge: 'Tóm Tắt Nhanh Cho Nhà Thầu Cơ Giới',
+    heading: 'Đối Chiếu Xe Nâng Đầu Chở Máy Công Trình Theo Tải Trọng',
+    summary: 'Xe nâng đầu chở máy công trình đóng mới tại Phú Cường trang bị chân chống thủy lực chịu tải cao, sàn thép gân chống trượt và tời kéo thủy lực mạnh mẽ, đạt chuẩn QCVN 09:2024/BGTVT. Hỗ trợ trả góp 65% – 85%, vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc xe nâng đầu', 'Tải trọng chở', 'Chiều dài sàn chở', 'Nền xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Xe nâng đầu 2 chân', '5 – 8,5 tấn', '5,5 – 6,8 mét', 'JAC N900, Foton, Dongfeng', 'Chở máy gặt đập liên hợp, xe lu nhỏ, máy xúc 55–75'],
+      ['Xe nâng đầu 3 chân', '11 – 13 tấn', '7,2 – 8,0 mét', 'Dongfeng, Chenglong, Hino', 'Chở máy đào 120–140, xe lu rung, máy ủi công trình'],
+      ['Xe nâng đầu 4 – 5 chân', '15 – 18 tấn', '8,5 – 9,2 mét', 'Howo Max, Chenglong H7', 'Chở máy xúc lớn, thiết bị khoan cọc nhồi tuyến liên tỉnh']
+    ]
+  },
+  'xe-cau': {
+    badge: 'Tóm Tắt Nhanh Cho Chủ Đầu Tư',
+    heading: 'Chọn Nhanh Xe Tải Gắn Cẩu Tự Hành Theo Sức Nâng & Chiều Dài Thùng',
+    summary: 'Ô Tô Chuyên Dùng Phú Cường thiết kế, lắp đặt trọn gói xe tải gắn cẩu Unic, Tadano, Soosan, XCMG từ 3 đến 15 tấn, đảm bảo hồ sơ QCVN 09:2024/BGTVT và kiểm định an toàn cần cẩu. Hỗ trợ vay 65% – 85%, vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc cẩu', 'Tải trọng sau gác cẩu', 'Chiều dài lòng thùng', 'Nền xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Cẩu 3 tấn (3 – 5 đốt)', '3,5 – 6,7 tấn', '4,5 – 6,5 mét', 'Vĩnh Phát FN129L4, Isuzu, Hino', 'Chở thép cây 6m, vật tư điện lực, cây xanh đô thị'],
+      ['Cẩu 5 tấn (3 – 5 đốt)', '6,5 – 12 tấn', '6,2 – 8,2 mét', 'Hino FG/FL, Dongfeng, Isuzu', 'Nâng hạ máy móc nhà xưởng, cẩu sắt thép công trình'],
+      ['Cẩu 8 – 15 tấn (Hạng nặng)', '10 – 15 tấn', '7,5 – 8,8 mét', 'Chenglong H7, Howo, Dongfeng 4 chân', 'Lắp dựng kết cấu thép, cẩu container rỗng, dự án hạ tầng']
+    ]
+  },
+  'xe-dau-keo-gan-cau': {
+    badge: 'Tóm Tắt Nhanh Cho Doanh Nghiệp Logistics',
+    heading: 'Đối Chiếu Xe Đầu Kéo Gắn Cẩu Tự Hành 5 – 15 Tấn',
+    summary: 'Xe đầu kéo 2 cầu (6x4) gắn cẩu tự hành cần thẳng hoặc cẩu gập 5 – 15 tấn giúp kết hợp sức kéo rơ-moóc tải nặng và khả năng tự bốc xếp hàng siêu trường. Đầy đủ hồ sơ thiết kế QCVN 09:2024/BGTVT, hỗ trợ vay 65% – 85%, vốn đối ứng từ ~20%.',
+    headers: ['Cấu hình đầu kéo gắn cẩu', 'Sức nâng cẩu', 'Nền xe đầu kéo', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Đầu kéo gắn cẩu 5 – 8 tấn', '5 – 8 tấn (4 – 6 đốt)', 'Chenglong H7, Dongfeng, FAW', 'Kéo moóc sàn chở sắt thép, cọc bê tông, vật tư xây lắp'],
+      ['Đầu kéo gắn cẩu 10 – 15 tấn', '10 – 15 tấn (Cần thẳng / Gập)', 'Chenglong H7 420HP, Howo Sitrak', 'Nâng hạ máy công trình nặng, kết cấu thép siêu trường liên tỉnh']
+    ]
+  },
+  'bon-nuoc': {
+    badge: 'Tóm Tắt Nhanh Cho Đơn Vị Đô Thị & Công Trình',
+    heading: 'Chọn Nhanh Xe Bồn Phun Nước Rửa Đường & Tưới Cây Theo Dung Tích',
+    summary: 'Xe ô tô xi-téc phun nước rửa đường, tưới cây và dập bụi công trường có dung tích từ 5 đến 14 khối, trang bị bép phun mỏ vịt phía trước và súng phun cao áp xoay 360 độ. Chuẩn đăng kiểm QCVN 09:2024/BGTVT, hỗ trợ vay 65% – 85%, vốn đối ứng từ ~20%.',
+    headers: ['Phân khúc dung tích', 'Thể tích bồn nước', 'Vật liệu & Hệ bơm', 'Nền xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Bồn nhỏ (5 – 7 khối)', '5,3 – 7 m³', 'Thép SS400/Inox + Bơm 40–60 m³/h', 'Dongfeng, Isuzu, Hino', 'Tưới cây công viên, khu đô thị, đường nội bộ nhỏ hẹp'],
+      ['Bồn trung (9 – 10 khối)', '9 – 10 m³', 'Thép SS400/Inox + Súng phun 360°', 'Dongfeng B180, Hino, Isuzu', 'Rửa đường phố, khu công nghiệp, dập bụi công trường'],
+      ['Bồn lớn (13 – 14 khối)', '13 – 14 m³', 'Bồn chống gỉ + Bơm lưu lượng lớn', 'Dongfeng 3 chân, Chenglong', 'Công trình giao thông lớn, cao tốc, cấp nước diện rộng']
+    ]
+  },
+  'bon-hut-chat-thai': {
+    badge: 'Tóm Tắt Nhanh Cho Đơn Vị Môi Trường',
+    heading: 'Đối Chiếu Xe Bồn Hút Chất Thải & Hút Hầm Cầu Chân Không',
+    summary: 'Xe bồn hút chất thải chuyên dùng tại Phú Cường sử dụng bơm chân không công suất lớn, bồn thép chịu áp lực dày 4 – 6 mm, đạt chuẩn đăng kiểm QCVN 09:2024/BGTVT. Hỗ trợ vay ngân hàng 65% – 85%, vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc dung tích', 'Thể tích bồn chứa', 'Hệ thống bơm hút', 'Nền xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Cỡ nhỏ (4 – 6 khối)', '4 – 6 m³', 'Bơm chân không vòng dầu/nước', 'Isuzu, Dongfeng, Hino', 'Hút hầm cầu khu dân cư, hẻm nhỏ nội đô'],
+      ['Cỡ trung (8 – 10 khối)', '8 – 10 m³', 'Bơm chân không lưu lượng lớn', 'Dongfeng B180, Hino FG', 'Dịch vụ vệ sinh môi trường, nhà máy, khu công nghiệp'],
+      ['Cỡ lớn (12 – 16 khối)', '12 – 16 m³', 'Bơm áp lực cao + Ben nâng bồn', 'Dongfeng 3 chân, Chenglong', 'Xử lý bùn thải công nghiệp, dự án hạ tầng đô thị lớn']
+    ]
+  },
+  'ep-rac': {
+    badge: 'Tóm Tắt Nhanh Cho Đơn Vị Vệ Sinh Đô Thị',
+    heading: 'Chọn Nhanh Xe Cuốn Ép Rác Chuyên Dùng Theo Thể Tích Thùng',
+    summary: 'Xe cuốn ép rác tại Phú Cường trang bị cơ cấu ép thủy lực lực nén cao, thùng chứa Inox/Thép chống ăn mòn nước rỉ rác, đạt chuẩn QCVN 09:2024/BGTVT. Hỗ trợ vay vốn 65% – 85%, vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc xe ép rác', 'Thể tích thùng chứa', 'Cơ cấu nạp rác', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Ép rác nhỏ (4 – 6 khối)', '4 – 6 m³', 'Càng gắp thùng / Máng xúc sau', 'Thu gom rác ngõ hẻm, khu dân cư đông đúc'],
+      ['Ép rác trung (9 – 14 khối)', '9 – 14 m³', 'Cơ cấu kẹp thùng 240L–660L', 'Thu gom rác tuyến phố, khu công nghiệp, bệnh viện'],
+      ['Ép rác lớn (18 – 22 khối)', '18 – 22 m³', 'Hệ thống ép hạng nặng', 'Trung chuyển rác đường dài về bãi xử lý tập trung']
+    ]
+  },
+  'quet-duong-hut-bui': {
+    badge: 'Tóm Tắt Nhanh Cho Đơn Vị Đô Thị',
+    heading: 'Đối Chiếu Xe Quét Đường Hút Bụi Chuyên Dùng',
+    summary: 'Xe quét đường hút bụi trang bị động cơ phụ độc lập, 4 chổi quét kết hợp vòi phun nước dập bụi và thùng chứa Inox chống gỉ, chuẩn đăng kiểm QCVN 09:2024/BGTVT. Hỗ trợ vay 65% – 85%, vốn đối ứng từ ~20%.',
+    headers: ['Phân khúc xe quét đường', 'Dung tích thùng rác / nước', 'Bề rộng quét', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Cỡ trung (5 – 6 khối)', '4 m³ rác + 1,5 m³ nước', '2,6 – 3,0 mét', 'Quét dọn khu công nghiệp, đường nội bộ, khu đô thị'],
+      ['Cỡ lớn (8 – 10 khối)', '6 – 7 m³ rác + 2 – 3 m³ nước', '3,0 – 3,5 mét', 'Quét đại lộ, quốc lộ, sân bay và tuyến cao tốc']
+    ]
+  },
+  'xe-cho-gia-cam': {
+    badge: 'Tóm Tắt Nhanh Cho Doanh Nghiệp Chăn Nuôi',
+    heading: 'Đối Chiếu Xe Tải Chở Gia Cầm Thùng Lồng Nhiều Tầng',
+    summary: 'Xe tải chở gia cầm (gà, vịt giống & thịt) đóng thùng khung xương kẽm hoặc Inox 304 chắc chắn, tối ưu đối lưu không khí và sàn chống trượt dễ xịt rửa khử khuẩn, đạt chuẩn QCVN 09:2024/BGTVT. Vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc tải trọng', 'Chiều dài thùng / Số lồng', 'Vật liệu thùng', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Tải nhẹ – trung (3,5 – 6,5 tấn)', '5,2 – 6,7m | 160 – 250 lồng', 'Khung kẽm / Inox SUS304', 'Vận chuyển gia cầm đường nông thôn, giao chợ đầu mối'],
+      ['Tải nặng 3 – 4 chân (10 – 15 tấn)', '8,2 – 9,5m | 350 – 500 lồng', 'Inox SUS304 chống ăn mòn', 'Vận chuyển gia cầm số lượng lớn tuyến trại – lò mổ liên tỉnh']
+    ]
+  },
+  'xe-16-29-cho': {
+    badge: 'Tóm Tắt Nhanh Cho Doanh Nghiệp Vận Tải Hành Khách',
+    heading: 'Chọn Nhanh Xe Khách 16 – 29 Chỗ Phù Hợp Tuyến Khai Thác',
+    summary: 'Các dòng xe khách 16 chỗ và 29 chỗ chính hãng tại Phú Cường nổi bật với khả năng vận hành êm ái, tiết kiệm nhiên liệu và khoang hành lý rộng rãi. Hỗ trợ vay ngân hàng đến 80%, vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc số chỗ', 'Kiểu dáng / Động cơ', 'Dòng xe tiêu biểu', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Minibus 16 chỗ', 'Thân gọn, máy dầu Euro 5', 'JAC Sunray, Solati, Transit', 'Đưa đón chuyên gia, chạy hợp đồng du lịch nhóm nhỏ, trung chuyển'],
+      ['Xe khách 29 chỗ', 'Bầu hơi / Nhíp, hầm hàng rộng', 'Thaco, Hyundai County, Samco', 'Đưa đón công nhân KCN, tour du lịch đoàn, tuyến cố định tầm trung']
+    ]
+  },
+  'xe-30-47-cho': {
+    badge: 'Tóm Tắt Nhanh Cho Nhà Xe & Doanh Nghiệp Du Lịch',
+    heading: 'Đối Chiếu Xe Khách 30 – 47 Chỗ & Giường Nằm Đường Dài',
+    summary: 'Phân khúc xe khách 30 – 47 chỗ và giường nằm tại Phú Cường trang bị hệ thống treo bầu hơi êm ái, động cơ công suất lớn và nội thất tiện nghi. Hỗ trợ vay ngân hàng đến 80%, thủ tục duyệt nhanh cho doanh nghiệp vận tải.',
+    headers: ['Phân khúc số chỗ', 'Cấu hình nội thất', 'Hệ thống treo', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Xe 30 – 34 chỗ', 'Ghế ngả cao cấp / Giường nằm', 'Treo bầu hơi êm ái', 'Chạy tuyến cố định liên tỉnh, du lịch lữ hành quy mô vừa'],
+      ['Xe 45 – 47 chỗ', 'Ghế Universe / Giường phòng', '6 bầu hơi tiêu chuẩn', 'Đưa đón nhân sự KCN số lượng lớn, tour du lịch đường dài Bắc – Nam']
+    ]
+  },
+  'xe-limousine': {
+    badge: 'Tóm Tắt Nhanh Cho Doanh Nghiệp Dịch Vụ Cao Cấp',
+    heading: 'Đối Chiếu Các Dòng Xe Limousine Thương Gia 9 – 29 Chỗ',
+    summary: 'Xe Limousine nâng cấp nội thất thương gia ghế da massage, cổng sạc USB, đèn trần LED và hệ thống giải trí cao cấp, đảm bảo đầy đủ hồ sơ cải tạo và đăng kiểm. Hỗ trợ vay ngân hàng đến 80%, vốn đối ứng từ ~20%.',
+    headers: ['Phân khúc Limousine', 'Nền xe nâng cấp', 'Trang bị nổi bật', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Limousine 9 – 12 chỗ', 'Hyundai Solati, Ford Transit', 'Ghế massage chỉnh điện, TV, Wifi', 'Chạy tuyến VIP liên tỉnh, đưa đón khách sạn/resort, đón sân bay'],
+      ['Limousine 16 – 29 chỗ', 'Thaco, Samco, Universe Mini', 'Ghế thương gia rộng rãi, tủ lạnh', 'Phục vụ đoàn khách VIP, doanh nghiệp, tour du lịch hạng sang']
+    ]
+  },
+  'xe-khach': {
+    badge: 'Tóm Tắt Nhanh Cho Đơn Vị Vận Tải Hành Khách',
+    heading: 'Tổng Quan Các Phân Khúc Ô Tô Khách & Limousine Chính Hãng',
+    summary: 'Ô Tô Chuyên Dùng Phú Cường phân phối đa dạng các dòng xe khách từ 16 chỗ, 29 chỗ, 47 chỗ đến Limousine thương gia chính hãng, đầy đủ hồ sơ đăng kiểm. Hỗ trợ vay trả góp ngân hàng đến 80%, vốn đối ứng nhận xe chỉ từ ~20%.',
+    headers: ['Phân khúc xe khách', 'Sức chứa', 'Đặc điểm nổi bật', 'Ứng dụng / Tuyến đường phù hợp'],
+    rows: [
+      ['Xe 16 – 29 chỗ', '16 – 29 hành khách', 'Cơ động, tiết kiệm nhiên liệu', 'Đưa đón nhân viên, trung chuyển, hợp đồng du lịch ngắn ngày'],
+      ['Xe 30 – 47 chỗ', '30 – 47 hành khách', 'Treo bầu hơi, hầm hành lý lớn', 'Tuyến cố định liên tỉnh, đưa đón công nhân KCN, tour lớn'],
+      ['Xe Limousine', '9 – 29 ghế VIP', 'Ghế massage, nội thất thương gia', 'Vận tải hành khách cao cấp, khách sạn, resort, doanh nhân']
+    ]
+  },
+  'xe-cu': {
+    badge: 'Tóm Tắt Nhanh Cho Khách Mua Xe Lướt',
+    heading: 'Tiêu Chuẩn Kiểm Định Xe Chuyên Dùng Đã Qua Sử Dụng Tại Phú Cường',
+    summary: 'Toàn bộ xe chuyên dùng và xe du lịch đã qua sử dụng tại Ô Tô Chuyên Dùng Phú Cường đều được kiểm định kỹ thuật động cơ, khung gầm và hệ thống chuyên dùng tại xưởng Bình Chánh. Cam kết hồ sơ pháp lý minh bạch, sang tên nhanh trong ngày.',
+    headers: ['Tiêu chí kiểm định', 'Cam kết tại Ô Tô Phú Cường', 'Lợi ích cho khách hàng'],
+    rows: [
+      ['Chất lượng cơ khí', 'Kiểm tra trực tiếp động cơ, hộp số, bơm thủy lực', 'Đưa xe vào khai thác ngay, hạn chế chi phí sửa chữa phát sinh'],
+      ['Pháp lý & Đăng kiểm', 'Hồ sơ gốc rõ ràng, không tranh chấp, hỗ trợ rút gốc', 'Sang tên đổi chủ nhanh gọn, yên tâm lưu hành đúng luật'],
+      ['Hiệu quả tài chính', 'Giá đầu tư tiết kiệm 25% – 40% so với xe mới', 'Rút ngắn thời gian thu hồi vốn cho doanh nghiệp & cá nhân']
+    ]
+  }
+};
+CATEGORY_AI_SUMMARY['xe-cuu-ho-giao-thong'] = CATEGORY_AI_SUMMARY['cuu-ho'];
+const aiSummaryBlock = CATEGORY_AI_SUMMARY[normCat] || CATEGORY_AI_SUMMARY['xe-tai-chuyen-dung'];
+// --- END CATEGORY_AI_SUMMARY ---
+
 const canonicalUrl = `https://chuyendungphucuong.vn/danh-muc/${rawCat}`;
 
 function hasVideo(v: any) {
@@ -443,6 +630,82 @@ const breadcrumbSchema = {
         </div>
       )}
     </header>
+
+    <!-- KHỐI TÓM TẮT TRỰC DIỆN & BẢNG ĐỐI CHIẾU THÔNG SỐ (TỐI ƯU GOOGLE AI OVERVIEWS & MOBILE) -->
+    {aiSummaryBlock && (
+      <section class="bg-white rounded-2xl border border-blue-200/80 shadow-sm p-3.5 sm:p-5 mb-5 space-y-3">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-block bg-blue-50 text-blue-800 border border-blue-200 text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-md uppercase tracking-wider">
+              {aiSummaryBlock.badge}
+            </span>
+          </div>
+          <h2 class="text-sm sm:text-lg font-extrabold text-slate-900 leading-snug">
+            {aiSummaryBlock.heading}
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            {aiSummaryBlock.summary}
+          </p>
+        </div>
+
+        <!-- Nút mở/đóng bảng chỉ hiện trên điện thoại -->
+        <button
+          type="button"
+          id="btnToggleAiTable"
+          aria-expanded="false"
+          aria-controls="aiSummaryTableWrap"
+          class="md:hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-extrabold transition cursor-pointer"
+        >
+          <span>📊 Xem bảng đối chiếu nhanh theo phân khúc</span>
+          <span id="aiTableChevron" class="transition-transform duration-200">▾</span>
+        </button>
+
+        <!-- Bảng HTML tĩnh: ẩn gọn trên mobile cho tới khi bấm, luôn mở sẵn trên máy tính -->
+        <div id="aiSummaryTableWrap" class="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                {aiSummaryBlock.headers.map((h) => (
+                  <th class="py-2.5 px-3 font-extrabold whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              {aiSummaryBlock.rows.map((row) => (
+                <tr class="hover:bg-blue-50/40 transition">
+                  {row.map((cell, cIdx) => (
+                    <td class={`py-2.5 px-3 ${cIdx === 0 ? 'font-bold text-blue-900' : 'text-slate-700'}`}>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <script is:inline>
+          (function () {
+            const btn = document.getElementById('btnToggleAiTable');
+            const wrap = document.getElementById('aiSummaryTableWrap');
+            const chevron = document.getElementById('aiTableChevron');
+            if (!btn || !wrap) return;
+            btn.addEventListener('click', () => {
+              const isHidden = wrap.classList.toggle('hidden');
+              btn.setAttribute('aria-expanded', String(!isHidden));
+              if (chevron) chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+              const labelSpan = btn.querySelector('span');
+              if (labelSpan) {
+                labelSpan.textContent = isHidden
+                  ? '📊 Xem bảng đối chiếu nhanh theo phân khúc'
+                  : '📊 Thu gọn bảng đối chiếu';
+              }
+            });
+          })();
+        </script>
+      </section>
+    )}
+
 
     <!-- THANH CÔNG CỤ TÌM KIẾM, LỌC THƯƠNG HIỆU, LỌC GIÁ & SẮP XẾP (Sạch icon, gọn gàng) -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 mb-6 space-y-3.5">

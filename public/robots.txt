@@ -13,5 +13,15 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
 Sitemap: https://chuyendungphucuong.vn/sitemap-index.xml
 Sitemap: https://chuyendungphucuong.vn/sitemap.xml

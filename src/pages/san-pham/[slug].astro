@@ -45,6 +45,17 @@ const lowDownPayment = basePublicPrice > 0 ? Math.round((basePublicPrice * 0.18)
 const highDownPayment = basePublicPrice > 0 ? Math.round((basePublicPrice * 0.25) / 1000000) * 1000000 : 350000000;
 const fullImages = images.map((img: string) => img.startsWith('http') ? img : `https://chuyendungphucuong.vn${img}`);
 
+const additionalProperties = [
+  ...Object.entries(specs),
+  ...Object.entries(specialSpecs)
+]
+  .filter(([k, v]) => String(k).trim() && String(v).trim())
+  .map(([k, v]) => ({
+    "@type": "PropertyValue",
+    "name": String(k).trim(),
+    "value": String(v).trim()
+  }));
+
 const productSchema = {
   "@context": "https://schema.org/",
   "@type": "Product",
@@ -58,6 +69,7 @@ const productSchema = {
     "@type": "Brand",
     "name": vehicle.brand || "Ô Tô Phú Cường"
   },
+  ...(additionalProperties.length > 0 ? { "additionalProperty": additionalProperties } : {}),
   "aggregateRating": {
     "@type": "AggregateRating",
     "ratingValue": "4.9",
