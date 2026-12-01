@@ -22,7 +22,8 @@ if (!post) {
 const cleanContent = (post.content || '')
   .replace(/&lt;/g, '<')
   .replace(/&gt;/g, '>')
-  .replace(/&amp;/g, '&');
+  .replace(/&amp;/g, '&')
+  .replace(/<img(?![^>]*\balt=)([^>]*)>/gi, `<img alt="${(post.title || 'Ô Tô Chuyên Dùng Phú Cường').replace(/"/g, '&quot;')}" loading="lazy"$1>`);
 
 const related = posts.filter((p: any) => p.slug !== slug).slice(0, 3);
 
@@ -127,7 +128,7 @@ const newsBreadcrumbSchema = {
 
         {post.image && (
           <div class="overflow-hidden rounded-xl border border-gray-200">
-            <img src={post.image} alt={post.title} class="w-full max-h-[420px] object-cover" />
+            <img src={post.image} alt={post.title} width="800" height="420" fetchpriority="high" decoding="async" class="w-full max-h-[420px] object-cover" />
           </div>
         )}
 
@@ -214,7 +215,7 @@ const newsBreadcrumbSchema = {
       <aside class="lg:col-span-4 space-y-6">
         <div class="bg-gradient-to-br from-blue-900 to-slate-900 text-white p-6 rounded-2xl shadow-lg space-y-4">
           <span class="bg-red-600 text-white text-[10px] font-black px-2.5 py-1 rounded uppercase tracking-wider">Hỗ Trợ Trực Tuyến 24/7</span>
-          <h3 class="text-xl font-extrabold leading-snug">Cần Tư Vấn Cấu Hình Xe &amp; Thủ Tục Trả Góp?</h3>
+          <h2 class="text-xl font-extrabold leading-snug">Cần Tư Vấn Cấu Hình Xe &amp; Thủ Tục Trả Góp?</h2>
           <p class="text-xs sm:text-sm text-blue-100 leading-relaxed">
             Đội ngũ kỹ sư và chuyên viên Ô Tô Chuyên Dùng Phú Cường sẵn sàng hỗ trợ báo giá lăn bánh và hồ sơ ngân hàng lên đến 80% - 85%.
           </p>
@@ -233,17 +234,17 @@ const newsBreadcrumbSchema = {
 
         {related.length > 0 && (
           <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-4">
-            <h3 class="text-lg font-extrabold text-gray-900 border-b pb-3">Bài Viết Liên Quan</h3>
+            <h2 class="text-lg font-extrabold text-gray-900 border-b pb-3">Bài Viết Liên Quan</h2>
             <div class="space-y-4">
               {related.map((item: any) => (
                 <a href={`/tin-tuc/${item.slug}`} class="group flex gap-3 items-start">
                   {item.image && (
-                    <img src={item.image} alt={item.title} loading="lazy" class="w-20 h-16 object-cover rounded-lg border shrink-0" />
+                    <img src={item.image} alt={item.title} width="80" height="64" loading="lazy" decoding="async" class="w-20 h-16 object-cover rounded-lg border shrink-0" />
                   )}
                   <div class="space-y-1">
-                    <h4 class="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-blue-600 transition break-words leading-snug">
+                    <h3 class="text-xs sm:text-sm font-bold text-gray-900 group-hover:text-blue-600 transition break-words leading-snug">
                       {item.title}
-                    </h4>
+                    </h3>
                     <p class="text-[11px] text-gray-400">{item.date}</p>
                   </div>
                 </a>

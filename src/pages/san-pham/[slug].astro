@@ -32,7 +32,8 @@ const showrooms = Array.isArray(vehicle.showrooms) ? vehicle.showrooms : ['Bình
 const cleanDescription = (vehicle.description || vehicle.summary || '')
   .replace(/&lt;/g, '<')
   .replace(/&gt;/g, '>')
-  .replace(/&amp;/g, '&');
+  .replace(/&amp;/g, '&')
+  .replace(/<img(?![^>]*\balt=)([^>]*)>/gi, `<img alt="${(vehicle.name || 'Ô Tô Chuyên Dùng Phú Cường').replace(/"/g, '&quot;')}" loading="lazy"$1>`);
 
 const metrics = FINANCIAL_CONFIG.extractVehicleMetrics(vehicle);
 const dynamicRoadTax = FINANCIAL_CONFIG.getRoadTax(metrics.totalWeightKg, metrics.isBus, metrics.seats);
@@ -514,7 +515,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
       <div class="lg:col-span-6 space-y-6">
         <div class="space-y-3">
           <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50 group flex items-center justify-center">
-            <img id="mainProductImg" fetchpriority="high" decoding="async" src={images[0]} alt={vehicle.name} class="w-full min-h-[240px] max-h-[420px] h-auto aspect-4/3 object-contain p-2 transition duration-300" />
+            <img id="mainProductImg" width="800" height="600" fetchpriority="high" decoding="async" src={images[0]} alt={vehicle.name} class="w-full min-h-[240px] max-h-[420px] h-auto aspect-4/3 object-contain p-2 transition duration-300" />
             
             {images.length > 1 && (
               <>
@@ -546,7 +547,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                   data-index={index}
                   class={`thumb-btn overflow-hidden rounded-lg border-2 bg-gray-50 h-16 cursor-pointer transition hover:border-blue-600 ${index === 0 ? 'border-blue-600 ring-2 ring-blue-600/20' : 'border-gray-200'}`}
                 >
-                  <img src={imgUrl} alt={`${vehicle.name} - hình ${index + 1}`} class="w-full h-full object-cover" />
+                  <img src={imgUrl} alt={`${vehicle.name} - hình ${index + 1}`} width="120" height="64" loading="lazy" decoding="async" class="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -612,7 +613,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-gray-600 mb-1">Mức vay ngân hàng:</label>
-                  <select id="selectLoanRatio" class="w-full p-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-gray-900 outline-none focus:border-blue-600">
+                  <select id="selectLoanRatio" aria-label="Mức vay ngân hàng" class="w-full p-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-gray-900 outline-none focus:border-blue-600">
                     <option value="Vay 80% (Trả trước 20%)" selected>Vay 80% (Trả trước 20%)</option>
                     <option value="Vay 85% (Trả trước 15%)">Vay 85% (Trả trước 15%)</option>
                     <option value="Vay 75% (Trả trước 25%)">Vay 75% (Trả trước 25%)</option>
@@ -624,7 +625,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-600 mb-1">Thời hạn trả góp:</label>
-                  <select id="selectLoanTerm" class="w-full p-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-gray-900 outline-none focus:border-blue-600">
+                  <select id="selectLoanTerm" aria-label="Thời hạn trả góp" class="w-full p-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-gray-900 outline-none focus:border-blue-600">
                     <option value="3 Năm (36 tháng)">3 Năm (36 tháng)</option>
                     <option value="4 Năm (48 tháng)">4 Năm (48 tháng)</option>
                     <option value="5 Năm (60 tháng)" selected>5 Năm (60 tháng)</option>
@@ -992,7 +993,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
         <div class="space-y-4">
           {faqs.map((faq: any) => (
             <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
-              <h4 class="font-bold text-gray-900 mb-1 text-base">Q: {faq.question}</h4>
+              <h3 class="font-bold text-gray-900 mb-1 text-base">Q: {faq.question}</h3>
               <p class="text-gray-700 text-sm">A: {faq.answer}</p>
             </div>
           ))}
@@ -1089,7 +1090,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Nhu cầu tư vấn</label>
-            <select name="message" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-blue-600">
+            <select name="message" aria-label="Nhu cầu tư vấn" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-blue-600">
               <option value={`Cần gửi bảng tính trả góp mẫu xe ${vehicle.name} qua Zalo`}>Gửi bảng tính trả góp chi tiết qua Zalo</option>
               <option value={`Cần báo giá lăn bánh tiền mặt tốt nhất cho xe ${vehicle.name}`}>Báo giá lăn bánh trả thẳng tốt nhất</option>
               <option value={`Cần tư vấn đóng thùng / hồ sơ thiết kế xe ${vehicle.name}`}>Tư vấn đóng thùng & hồ sơ cải tạo</option>
