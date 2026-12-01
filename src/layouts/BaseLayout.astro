@@ -36,7 +36,6 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{title}</title>
   <meta name="description" content={description} />
-  <link rel="canonical" href={canonicalURL} />
 
   <!-- Open Graph / Zalo / Facebook Preview -->
   <meta property="og:type" content="website" />
@@ -53,7 +52,6 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
-  <meta name="twitter:image" content={ogImageUrl} />
 
   <script is:inline src="https://cdn.tailwindcss.com"></script>
 
@@ -215,7 +213,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
           💬 <span>Zalo</span>
         </a>
         <a 
-          href="tel:0922 77 77 03" 
+          href="tel:0922777703" 
           class="bg-red-600 hover:bg-red-700 text-white font-extrabold  sm:  rounded-xl text-xs sm:text-[13px] xl:text-[13px] xl:text-sm transition shadow-md flex items-center gap-1.5 whitespace-nowrap shrink-0 whitespace-nowrap shrink-0 px-4 py-2 text-xs xl:text-sm font-extrabold tracking-tight"
         >
           📞 <span>0922 77 77 03</span>
@@ -285,13 +283,13 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
         </div>
       </div>
       <div>
-        <h4 class="text-white font-bold mb-3">Hệ thống Showroom</h4>
+        <p class="text-white font-bold mb-3">Hệ thống Showroom</p>
         <p class="mb-2"><a href="https://www.google.com/maps/search/?api=1&query=10.66335,106.567411" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400 hover:underline transition-colors" title="Xem chỉ đường Google Maps tới Showroom 1">📍 Showroom 1: 2466 Lê Khả Phiêu, Xã Bình Chánh, TP. Hồ Chí Minh ↗</a></p>
         <p class="mb-2"><a href="https://www.google.com/maps/place/%C3%94+t%C3%B4+Ph%C3%BA+C%C6%B0%E1%BB%9Dng/@10.4036723,106.1478685,828m/data=!3m2!1e3!4b1!4m6!3m5!1s0x31752eeeeaecdced:0x70939a0d974027e6!8m2!3d10.4036723!4d106.1504434!16s%2Fg%2F1vxw5s4q?entry=ttu&g_ep=EgoyMDI2MTEwOS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400 hover:underline transition-colors" title="Xem chỉ đường Google Maps tới Showroom 2">📍 Showroom 2: 95 Quốc lộ 1A, Nhị Quý, Tiền Giang ↗</a></p>
         <p><a href="https://www.google.com/maps/place/26+Tr%E1%BA%A7n+H%C6%B0ng+%C4%90%E1%BA%A1o,+B%C3%ACnh+%C4%90%E1%BB%A9c,+An+Giang,+Vietnam/@10.3984519,105.4188026,828m/data=!3m2!1e3!4b1!4m6!3m5!1s0x310a72b87deb40c1:0x79d9345010783811!8m2!3d10.3984519!4d105.4213775!16s%2Fg%2F11sj7vjfmh?entry=ttu&g_ep=EgoyMDI2MTEwOS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="hover:text-amber-400 hover:underline transition-colors" title="Xem chỉ đường Google Maps tới Showroom 3">📍 Showroom 3: 26 Trần Hưng Đạo, Bình Đức, An Giang ↗</a></p>
       </div>
       <div>
-        <h4 class="text-white font-bold mb-3">Tổng đài liên hệ 24/7</h4>
+        <p class="text-white font-bold mb-3">Tổng đài liên hệ 24/7</p>
         <p class="mb-2">Hotline / Zalo: <a href="tel:0922777703" class="text-white font-extrabold hover:text-red-400">0922 77 77 03 (Mr. Hoàng Vũ)</a></p>
         <p class="mb-3">Email: <a href="mailto:chuyendungphucuong@gmail.com" class="text-white hover:underline">chuyendungphucuong@gmail.com</a></p>
         <a href="/tinh-lan-banh" class="inline-block bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold px-4 py-2 rounded-lg transition">
