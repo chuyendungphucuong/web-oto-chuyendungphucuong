@@ -89,6 +89,8 @@ export async function POST({ request }) {
         if (faqs !== undefined) vehicles[index].faqs = faqs;
         if (upgradeOptions !== undefined) vehicles[index].upgradeOptions = Array.isArray(upgradeOptions) ? upgradeOptions : [];
         if (isFeatured !== undefined) vehicles[index].isFeatured = Boolean(isFeatured);
+        const todayIso = new Date().toISOString().slice(0, 10);
+        vehicles[index].updatedAt = data.updatedAt || todayIso;
 
         fs.writeFileSync(filePath, JSON.stringify(vehicles, null, 2), 'utf-8');
         updated = true;
@@ -131,7 +133,8 @@ export async function POST({ request }) {
         specialSpecs: specialSpecs || {},
         faqs: Array.isArray(faqs) ? faqs : [],
         upgradeOptions: Array.isArray(upgradeOptions) ? upgradeOptions : [],
-        isFeatured: Boolean(isFeatured)
+        isFeatured: Boolean(isFeatured),
+        updatedAt: data.updatedAt || new Date().toISOString().slice(0, 10)
       };
 
       vehicles.unshift(newProduct);

@@ -63,6 +63,7 @@ const productSchema = {
   "name": vehicle.name,
   "sku": vehicle.slug,
   "mpn": vehicle.slug.toUpperCase(),
+  ...(vehicle.updatedAt ? { "dateModified": vehicle.updatedAt } : {}),
   "image": fullImages,
   "description": vehicle.summary || vehicle.name,
   "category": vehicle.subCategory || "Xe Tải Chuyên Dùng",

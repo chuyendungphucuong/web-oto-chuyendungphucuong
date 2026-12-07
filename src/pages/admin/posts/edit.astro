@@ -30,10 +30,16 @@ const defaultCategories = [
 ];
 
 const postCategories = dynamicPostCategories.length > 0 ? dynamicPostCategories : defaultCategories;
+const rawPostContent = post?.content || "";
 
-const rawPostContent = (post?.content || "")
-  .replace(/&lt;/g, "<")
-  .replace(/&gt;/g, ">");
+const initialFaqs = Array.isArray(post?.faqs)
+  ? post.faqs.map((f) => ({
+      q: f?.q || f?.question || "",
+      a: f?.a || f?.answer || ""
+    }))
+  : [];
+
+const initialDate = post?.date || "";
 ---
 
 <AdminLayout title={isEditMode ? "Chỉnh Sửa Bài Viết Tin Tức" : "Viết Bài Viết Mới"} activeTab="posts">
@@ -47,6 +53,9 @@ const rawPostContent = (post?.content || "")
     #visualEditor ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.85rem; }
     #visualEditor li { margin-bottom: 0.35rem; }
     #visualEditor a { color: #2563eb; text-decoration: underline; font-weight: 600; }
+    #visualEditor figure { margin: 1.25rem 0; text-align: center; background: #f8fafc; padding: 0.75rem; border-radius: 0.85rem; border: 1px solid #e2e8f0; }
+    #visualEditor figure img { margin: 0 auto; }
+    #visualEditor figcaption { font-size: 0.82rem; color: #64748b; font-style: italic; margin-top: 0.5rem; }
     #visualEditor img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1rem auto; border: 1px solid #cbd5e1; }
     #visualEditor table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 14px; background: #fff; }
     #visualEditor th { background-color: #1e3a8a; color: #ffffff; font-weight: 700; padding: 10px 12px; border: 1px solid #94a3b8; text-align: left; }
@@ -69,7 +78,7 @@ const rawPostContent = (post?.content || "")
     <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-6 rounded-2xl shadow-lg border border-blue-800 space-y-4">
       <div class="border-b border-white/15 pb-3">
         <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">⚡ Trợ Lý Tin Tức Siêu Tốc</span>
-        <h2 class="text-base sm:text-lg font-extrabold mt-1">Tự Động Điền Bài Viết Tin Tức Chuẩn SEO & AI Overviews (1-Click)</h2>
+        <h2 class="text-base sm:text-lg font-extrabold mt-1">Tự Động Điền Bài Viết Tin Tức Chuẩn SEO &amp; AI Overviews (1-Click)</h2>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-sm">
@@ -84,9 +93,6 @@ const rawPostContent = (post?.content || "")
           <button type="button" id="btnApplyPostJson" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-black py-3 px-4 rounded-xl shadow-md transition cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-2">
             🚀 Tự Động Điền Bài Viết (1-Click)
           </button>
-          <button type="button" id="btnGeneratePostTemplate" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer text-xs flex items-center justify-center gap-1.5">
-            ✍️ Tự Dựng Khung Bài Từ Tiêu Đề
-          </button>
           <p id="aiPostStatus" class="text-[11px] text-emerald-400 font-bold hidden"></p>
         </div>
       </div>
@@ -94,18 +100,21 @@ const rawPostContent = (post?.content || "")
 
     <!-- TRÌNH SOẠN THẢO VÀ BẢNG TÍNH TRỰC QUAN -->
     <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-      <h2 class="text-base font-bold text-white bg-blue-700 p-3 rounded-xl">Trình Soạn Thảo Bài Viết & Bảng So Sánh Trực Quan</h2>
+      <h2 class="text-base font-bold text-white bg-blue-700 p-3 rounded-xl">Trình Soạn Thảo Bài Viết &amp; Bảng So Sánh Trực Quan</h2>
 
       <div class="space-y-4 text-sm">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Tiêu đề bài viết (*):</label>
-          <input type="text" id="inputTitle" value={post?.title || ""} placeholder="Nhập tiêu đề chuẩn SEO..." class="w-full p-3 border rounded-xl font-bold text-slate-900 text-base outline-none focus:ring-2 focus:ring-blue-600" />
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">Tiêu đề bài viết (*):</label>
+            <span id="titleCharCount" class="text-xs font-semibold text-slate-500">0 / 65 ký tự chuẩn SEO</span>
+          </div>
+          <input type="text" id="inputTitle" value={post?.title || ""} placeholder="Nhập tiêu đề chuẩn SEO (50–65 ký tự)..." class="w-full p-3 border rounded-xl font-bold text-slate-900 text-base outline-none focus:ring-2 focus:ring-blue-600" />
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Mã định danh URL (Slug) (*):</label>
-            <input type="text" id="inputSlug" value={post?.slug || ""} placeholder="vd: thu-tuc-dang-kiem-xe" class={"w-full p-3 border rounded-xl font-mono text-xs " + (isEditMode ? "bg-slate-100" : "")} readonly={isEditMode} />
+            <input type="text" id="inputSlug" value={post?.slug || ""} placeholder="vd: thu-tuc-dang-kiem-xe-chuyen-dung" class={"w-full p-3 border rounded-xl font-mono text-xs " + (isEditMode ? "bg-slate-100" : "")} readonly={isEditMode} />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Chuyên mục bài viết:</label>
@@ -137,12 +146,34 @@ const rawPostContent = (post?.content || "")
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Tóm tắt ngắn chuẩn AI Overviews (Summary):</label>
-          <textarea id="inputSummary" rows="3" class="w-full p-3 border rounded-xl outline-none">{post?.summary || ""}</textarea>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">Mô tả ngắn chuẩn Google (Meta Description):</label>
+            <span id="excerptCharCount" class="text-xs font-semibold text-slate-500">0 / 160 ký tự chuẩn SEO</span>
+          </div>
+          <textarea id="inputExcerpt" rows="2" placeholder="Tóm lược nội dung hiển thị dưới tiêu đề trên Google (120–160 ký tự)..." class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-600">{post?.excerpt || ""}</textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tóm tắt nhanh chuẩn AI Overviews (Summary - Answer First):</label>
+          <textarea id="inputSummary" rows="3" placeholder="Đoạn trả lời trực diện 2–3 câu hiện ở khung Tóm tắt nhanh đầu bài viết..." class="w-full p-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-600">{post?.summary || ""}</textarea>
+        </div>
+
+        <!-- QUẢN LÝ CÂU HỎI THƯỜNG GẶP (FAQ SCHEMA) -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label class="block font-bold text-slate-800 text-sm">❓ Câu Hỏi Thường Gặp (Tự động sinh FAQPage Schema cho Google &amp; AI):</label>
+              <p class="text-xs text-slate-500">Nên thêm 3–4 câu hỏi thực tế khách B2B hay hỏi về giá, thủ tục đăng kiểm hoặc vật liệu bồn.</p>
+            </div>
+            <button type="button" id="btnAddFaq" class="bg-blue-900 hover:bg-blue-800 text-white font-bold px-3.5 py-2 rounded-xl text-xs cursor-pointer transition">
+              + Thêm Câu Hỏi FAQ
+            </button>
+          </div>
+          <div id="faqsContainer" class="space-y-3"></div>
         </div>
 
         <!-- Ô NHẬP VIDEO YOUTUBE CHO BÀI VIẾT -->
-        <div class="md:col-span-2 bg-red-50 p-4 rounded-xl border-2 border-red-200 shadow-sm my-2">
+        <div class="bg-red-50 p-4 rounded-xl border-2 border-red-200 shadow-sm my-2">
           <label for="inputVideoUrl" class="block font-bold text-red-700 mb-1.5 flex items-center gap-2 text-sm">
             <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-600 text-white text-xs">▶</span>
             🎬 Link Video YouTube / YouTube Shorts Thực Tế (Để trống nếu chưa có):
@@ -152,14 +183,10 @@ const rawPostContent = (post?.content || "")
             id="inputVideoUrl"
             name="videoUrl"
             value={post?.videoUrl || post?.youtubeUrl || ""}
-            placeholder="Dán link YouTube vào đây (VD: https://www.youtube.com/watch?v=... hoặc https://youtube.com/shorts/...)"
+            placeholder="Dán link YouTube vào đây (VD: https://www.youtube.com/watch?v=...)"
             class="w-full p-3 border border-red-300 bg-white rounded-xl font-medium text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
           />
-          <p class="text-xs text-slate-600 mt-1.5">
-            💡 Ngoài ô này, nếu anh dán link YouTube vào bất kỳ dòng nào trong phần Nội dung bài viết bên dưới, hệ thống cũng sẽ tự động biến link đó thành khung phát Video!
-          </p>
         </div>
-        <!-- KẾT THÚC Ô NHẬP VIDEO YOUTUBE -->
 
         <!-- THANH CÔNG CỤ SOẠN THẢO & QUẢN LÝ BẢNG TÍNH -->
         <div class="border border-slate-300 rounded-2xl overflow-hidden shadow-sm">
@@ -175,11 +202,11 @@ const rawPostContent = (post?.content || "")
             <button type="button" data-cmd="insertUnorderedList" class="tb-btn px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer">• Danh sách</button>
             <button type="button" data-cmd="insertOrderedList" class="tb-btn px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer">1. Danh sách</button>
             <button type="button" id="btnAddLink" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-blue-700">🔗 Chèn Link</button>
-            <button type="button" id="btnAddInlineImg" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-emerald-700">🖼️ Chèn Ảnh</button>
+            <button type="button" id="btnAddInlineImg" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-emerald-700">🖼️ Chèn Ảnh + Chú Thích</button>
             <input type="file" id="fileInlineImg" accept="image/*" class="hidden" />
           </div>
 
-          <!-- THANH CÔNG CỤ CHUYÊN BIỆT CHO BẢNG TÍNH (TABLE TOOLS) -->
+          <!-- THANH CÔNG CỤ CHUYÊN BIỆT CHO BẢNG TÍNH -->
           <div class="bg-blue-50/90 p-2.5 border-b border-blue-200 flex flex-wrap items-center gap-2 text-xs">
             <span class="font-extrabold text-blue-900 uppercase tracking-wider flex items-center gap-1">📊 Công cụ Bảng so sánh:</span>
             <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-blue-200">
@@ -196,32 +223,89 @@ const rawPostContent = (post?.content || "")
             <button type="button" id="btnDelTable" class="bg-slate-700 hover:bg-slate-900 text-white font-bold px-2.5 py-1.5 rounded-lg cursor-pointer transition">🗑️ Xóa bảng</button>
           </div>
 
-          <!-- VÙNG SOẠN THẢO TRỰC QUAN CONTENTEDITABLE (GIỮ 100% BẢNG BIỂU) -->
           <div id="visualEditor" contenteditable="true" class="p-5 bg-white"></div>
         </div>
 
-        <!-- KHỐI QUẢN LÝ MÃ HTML ĐỒNG BỘ 2 CHIỀU TỨC THÌ -->
+        <!-- KHỐI QUẢN LÝ MÃ HTML ĐỒNG BỘ 2 CHIỀU -->
         <div class="bg-slate-900 text-white p-5 rounded-xl border border-slate-700 space-y-3 mt-4">
-          <div class="flex items-center justify-between">
-            <label class="block font-extrabold text-amber-400 text-xs uppercase tracking-wider">
-              🛠️ Mã Nguồn HTML Bài Viết (Tự động đồng bộ 2 chiều với khung soạn thảo):
-            </label>
-          </div>
+          <label class="block font-extrabold text-amber-400 text-xs uppercase tracking-wider">
+            🛠️ Mã Nguồn HTML Bài Viết (Tự động đồng bộ 2 chiều với khung soạn thảo):
+          </label>
           <textarea id="inputRawHtml" rows="6" placeholder="Mã HTML chi tiết..." class="w-full p-3 rounded-lg bg-slate-950 border border-slate-700 text-emerald-400 font-mono text-xs outline-none focus:border-amber-400"></textarea>
         </div>
       </div>
     </div>
   </div>
 
-  <script is:inline define:vars={{ savedHtml: rawPostContent }}>
+  <script is:inline define:vars={{ savedHtml: rawPostContent, initialFaqs, initialDate }}>
     const inputTitle = document.getElementById("inputTitle");
     const inputSlug = document.getElementById("inputSlug");
     const inputImage = document.getElementById("inputImage");
+    const inputExcerpt = document.getElementById("inputExcerpt");
+    const inputSummary = document.getElementById("inputSummary");
     const visualEditor = document.getElementById("visualEditor");
     const inputRawHtml = document.getElementById("inputRawHtml");
     const isEditMode = document.getElementById("isEditMode").value === "true";
+    const faqsContainer = document.getElementById("faqsContainer");
 
     let activeTableCell = null;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateCharCounters() {
+      const tLen = (inputTitle?.value || "").length;
+      const tEl = document.getElementById("titleCharCount");
+      if (tEl) {
+        tEl.textContent = `${tLen} / 65 ký tự chuẩn SEO`;
+        tEl.className = tLen > 65 ? "text-xs font-bold text-amber-600" : "text-xs font-semibold text-emerald-600";
+      }
+      const eLen = (inputExcerpt?.value || "").length;
+      const eEl = document.getElementById("excerptCharCount");
+      if (eEl) {
+        eEl.textContent = `${eLen} / 160 ký tự chuẩn SEO`;
+        eEl.className = eLen > 160 ? "text-xs font-bold text-amber-600" : "text-xs font-semibold text-emerald-600";
+      }
+    }
+
+    inputTitle?.addEventListener("input", updateCharCounters);
+    inputExcerpt?.addEventListener("input", updateCharCounters);
+    updateCharCounters();
+
+    function addFaqRow(q = "", a = "") {
+      if (!faqsContainer) return;
+      const row = document.createElement("div");
+      row.className = "faq-item bg-white p-3.5 rounded-xl border border-slate-200 space-y-2 relative";
+      row.innerHTML = `
+        <div class="flex items-center gap-2">
+          <input type="text" class="faq-q flex-1 p-2.5 border rounded-lg font-bold text-xs sm:text-sm text-slate-900 outline-none focus:border-blue-600" placeholder="Nhập câu hỏi thường gặp..." value="${escapeHtml(q)}" />
+          <button type="button" class="btn-del-faq px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold cursor-pointer" title="Xóa câu hỏi">🗑️</button>
+        </div>
+        <textarea rows="2" class="faq-a w-full p-2.5 border rounded-lg text-xs sm:text-sm text-slate-700 outline-none focus:border-blue-600" placeholder="Nhập câu trả lời súc tích, rõ ràng...">${escapeHtml(a)}</textarea>
+      `;
+      row.querySelector(".btn-del-faq")?.addEventListener("click", () => row.remove());
+      faqsContainer.appendChild(row);
+    }
+
+    if (Array.isArray(initialFaqs) && initialFaqs.length > 0) {
+      initialFaqs.forEach((f) => addFaqRow(f.q, f.a));
+    }
+    document.getElementById("btnAddFaq")?.addEventListener("click", () => addFaqRow("", ""));
+
+    function collectFaqs() {
+      const list = [];
+      document.querySelectorAll(".faq-item").forEach((item) => {
+        const q = item.querySelector(".faq-q")?.value?.trim() || "";
+        const a = item.querySelector(".faq-a")?.value?.trim() || "";
+        if (q && a) list.push({ q, a });
+      });
+      return list;
+    }
 
     function setEditorHtml(html) {
       visualEditor.innerHTML = html || "";
@@ -260,7 +344,6 @@ const rawPostContent = (post?.content || "")
       });
     }
 
-    // Các nút định dạng văn bản
     document.querySelectorAll(".tb-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const cmd = btn.getAttribute("data-cmd");
@@ -272,7 +355,7 @@ const rawPostContent = (post?.content || "")
     });
 
     document.getElementById("btnAddLink")?.addEventListener("click", () => {
-      const url = prompt("Nhập đường dẫn liên kết (URL):", "https://chuyendungphucuong.vn/san-pham/");
+      const url = prompt("Nhập đường dẫn liên kết (URL):", "https://chuyendungphucuong.vn/danh-muc/bon-thuc-pham");
       if (url) {
         visualEditor.focus();
         document.execCommand("createLink", false, url);
@@ -288,7 +371,7 @@ const rawPostContent = (post?.content || "")
       if (!file) return;
       const formData = new FormData();
       formData.append("image", file);
-      formData.append("title", inputTitle.value.trim() || "tin-tuc-phu-cuong");
+      formData.append("title", inputTitle.value.trim() || "o-to-chuyen-dung-phu-cuong");
       formData.append("type", "posts");
       try {
         const res = await fetch("/api/upload-image", { method: "POST", body: formData });
@@ -300,7 +383,7 @@ const rawPostContent = (post?.content || "")
       }
     });
 
-    // Chèn ảnh vào giữa bài viết
+    // Chèn ảnh kèm dòng chú thích tự động (<figure> + <figcaption>)
     const fileInlineImg = document.getElementById("fileInlineImg");
     document.getElementById("btnAddInlineImg")?.addEventListener("click", () => fileInlineImg.click());
     fileInlineImg?.addEventListener("change", async () => {
@@ -308,22 +391,40 @@ const rawPostContent = (post?.content || "")
       if (!file) return;
       const formData = new FormData();
       formData.append("image", file);
-      formData.append("title", inputTitle.value.trim() || "phu-cuong-auto");
+      formData.append("title", inputTitle.value.trim() || "o-to-chuyen-dung-phu-cuong");
       formData.append("type", "posts");
       try {
         const res = await fetch("/api/upload-image", { method: "POST", body: formData });
         const result = await res.json();
         if (result.success) {
+          const fallbackCaption = inputTitle.value.trim() || "Ô Tô Chuyên Dùng Phú Cường";
+          const userCaption = prompt(
+            "Nhập dòng chú thích hiển thị bên dưới ảnh (để trống sẽ lấy theo tiêu đề bài viết):",
+            fallbackCaption
+          );
+          const finalCaption = (userCaption && userCaption.trim()) ? userCaption.trim() : fallbackCaption;
+          const safeCaption = escapeHtml(finalCaption);
+          const figureHtml = `<figure><img src="${result.url}" alt="${safeCaption}" loading="lazy" /><figcaption>${safeCaption}</figcaption></figure><p><br></p>`;
+
           visualEditor.focus();
-          document.execCommand("insertImage", false, result.url);
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0 && visualEditor.contains(sel.anchorNode)) {
+            document.execCommand("insertHTML", false, figureHtml);
+          } else {
+            visualEditor.insertAdjacentHTML("beforeend", figureHtml);
+          }
           inputRawHtml.value = visualEditor.innerHTML;
-        } else alert("❌ Tải ảnh thất bại: " + result.message);
+        } else {
+          alert("❌ Tải ảnh thất bại: " + result.message);
+        }
       } catch (err) {
         alert("❌ Lỗi kết nối khi tải ảnh!");
+      } finally {
+        fileInlineImg.value = "";
       }
     });
 
-    // CÔNG CỤ XỬ LÝ BẢNG TÍNH (TẠO BẢNG, THÊM/XÓA DÒNG CỘT)
+    // CÔNG CỤ XỬ LÝ BẢNG TÍNH
     document.getElementById("btnInsertTable")?.addEventListener("click", () => {
       const rows = parseInt(document.getElementById("tblRows").value, 10) || 4;
       const cols = parseInt(document.getElementById("tblCols").value, 10) || 3;
@@ -395,7 +496,12 @@ const rawPostContent = (post?.content || "")
       if (!activeTableCell) return alert("⚠️ Hãy nhấp chuột vào bảng cần xóa!");
       const table = activeTableCell.closest("table");
       if (table && confirm("Bạn chắc chắn muốn xóa bảng này?")) {
-        table.remove();
+        const wrapper = table.parentElement;
+        if (wrapper && wrapper.tagName === "DIV" && wrapper.children.length === 1) {
+          wrapper.remove();
+        } else {
+          table.remove();
+        }
         activeTableCell = null;
         inputRawHtml.value = visualEditor.innerHTML;
       }
@@ -416,11 +522,20 @@ const rawPostContent = (post?.content || "")
         if (!isEditMode && data.slug) inputSlug.value = data.slug;
         if (data.author) document.getElementById("inputAuthor").value = data.author;
         if (data.image) inputImage.value = data.image;
-        if (data.summary) document.getElementById("inputSummary").value = data.summary;
+        if (data.excerpt && inputExcerpt) inputExcerpt.value = data.excerpt;
+        if (data.summary && inputSummary) inputSummary.value = data.summary;
+        if (data.videoUrl || data.youtubeUrl) {
+          const vEl = document.getElementById("inputVideoUrl");
+          if (vEl) vEl.value = data.videoUrl || data.youtubeUrl;
+        }
+        if (Array.isArray(data.faqs) && faqsContainer) {
+          faqsContainer.innerHTML = "";
+          data.faqs.forEach((f) => addFaqRow(f.q || f.question || "", f.a || f.answer || ""));
+        }
         if (data.category) {
           const selectCat = document.getElementById("inputCategory");
           for (let i = 0; i < selectCat.options.length; i++) {
-            if (selectCat.options[i].value.toLowerCase().includes(data.category.toLowerCase()) || data.category.toLowerCase().includes("so sánh") && selectCat.options[i].value.toLowerCase().includes("so sánh")) {
+            if (selectCat.options[i].value.toLowerCase().includes(data.category.toLowerCase())) {
               selectCat.selectedIndex = i;
               break;
             }
@@ -429,26 +544,47 @@ const rawPostContent = (post?.content || "")
         if (data.content) {
           setEditorHtml(data.content);
         }
+        updateCharCounters();
         if (statusEl) {
           statusEl.classList.remove("hidden");
-          statusEl.innerText = "✅ Đã điền tự động toàn bộ bài viết và giữ nguyên 100% Bảng biểu!";
+          statusEl.innerText = "✅ Đã điền tự động toàn bộ bài viết, Meta Description, FAQ & Bảng biểu!";
         }
       } catch (e) {
         alert("❌ Định dạng mã JSON chưa khớp!");
       }
     });
 
-    // Lưu bài viết
+    // Lưu bài viết (chuẩn YYYY-MM-DD cho SEO & Schema)
     document.getElementById("btnSavePost")?.addEventListener("click", async () => {
       const title = inputTitle.value.trim();
       const slug = inputSlug.value.trim();
       const category = document.getElementById("inputCategory").value;
       const author = document.getElementById("inputAuthor").value.trim();
       const image = inputImage.value.trim();
-      const summary = document.getElementById("inputSummary").value.trim();
+      const excerpt = inputExcerpt ? inputExcerpt.value.trim() : "";
+      const summary = inputSummary ? inputSummary.value.trim() : "";
+      const faqs = collectFaqs();
+      const videoUrl = document.getElementById("inputVideoUrl")?.value?.trim() || "";
       const content = visualEditor.innerHTML;
+      const todayStr = new Date().toISOString().slice(0, 10);
+
       if (!title || !slug) return alert("❌ Vui lòng nhập đầy đủ Tiêu đề và Slug bài viết!");
-      const payload = { slug, title, category, author, image, summary, content };
+
+      const payload = {
+        slug,
+        title,
+        category,
+        author,
+        image,
+        excerpt,
+        summary,
+        faqs,
+        videoUrl,
+        date: initialDate || todayStr,
+        updatedAt: todayStr,
+        content
+      };
+
       try {
         const res = await fetch("/api/update-post", {
           method: "POST",
@@ -459,55 +595,12 @@ const rawPostContent = (post?.content || "")
         if (result.success) {
           alert("🎉 " + result.message);
           window.location.href = "/admin/posts";
-        } else alert("❌ Lỗi: " + result.message);
+        } else {
+          alert("❌ Lỗi: " + result.message);
+        }
       } catch (err) {
         alert("❌ Lỗi kết nối đến máy chủ!");
       }
     });
-  
-
-  // === START POST YOUTUBE SYNC ===
-  (function() {
-    // Đổ dữ liệu từ JSON 1-Click vào #inputVideoUrl
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest && e.target.closest("button");
-      if (!btn) return;
-      setTimeout(() => {
-        document.querySelectorAll("textarea").forEach(ta => {
-          const raw = (ta.value || "").replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`\s*$/, "").trim();
-          if (raw.startsWith("{") && raw.endsWith("}")) {
-            try {
-              const data = JSON.parse(raw);
-              const vEl = document.getElementById("inputVideoUrl");
-              if (vEl && (data.videoUrl || data.youtubeUrl)) {
-                vEl.value = data.videoUrl || data.youtubeUrl;
-              }
-            } catch (err) {}
-          }
-        });
-      }, 60);
-    });
-
-    // Tự động đính kèm videoUrl vào gói dữ liệu khi bấm Lưu bài viết (/api/update-post)
-    if (!window.__patchedPostFetchVideo) {
-      window.__patchedPostFetchVideo = true;
-      const origFetch = window.fetch;
-      window.fetch = async function(input, init) {
-        try {
-          if (init && init.method && init.method.toUpperCase() === "POST" && typeof init.body === "string" && init.body.trim().startsWith("{")) {
-            const vEl = document.getElementById("inputVideoUrl");
-            if (vEl) {
-              const bodyObj = JSON.parse(init.body);
-              bodyObj.videoUrl = vEl.value.trim();
-              init.body = JSON.stringify(bodyObj);
-            }
-          }
-        } catch (err) {}
-        return origFetch.apply(this, arguments);
-      };
-    }
-  })();
-  // === END POST YOUTUBE SYNC ===
-  
-</script>
+  </script>
 </AdminLayout>
