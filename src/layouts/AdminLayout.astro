@@ -1,4 +1,7 @@
 ---
+if (!import.meta.env.DEV) {
+  return Astro.redirect("/");
+}
 import '../styles/global.css';
 const { title = "Quản Trị Hệ Thống | Phú Cường Auto", activeTab = "dashboard" } = Astro.props;
 ---
