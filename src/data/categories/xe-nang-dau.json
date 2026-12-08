@@ -64,7 +64,8 @@
       }
     ],
     "isFeatured": false,
-    "minPrice": 1270000000
+    "minPrice": 1270000000,
+    "updatedAt": "2026-12-07"
   },
   {
     "slug": "xe-nang-dau-jac-n900e5-cho-xe-may-cong-trinh",
@@ -138,6 +139,7 @@
       }
     ],
     "isFeatured": true,
-    "minPrice": 905000000
+    "minPrice": 905000000,
+    "updatedAt": "2026-12-07"
   }
 ]
