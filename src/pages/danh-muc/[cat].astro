@@ -31,6 +31,22 @@ const normCat = normalizeStr(rawCat);
 const isBonCamCat = normCat === 'bon-thuc-pham' || normCat.includes('bon-cam');
 const isCuuHoCat = normCat === 'cuu-ho' || normCat.includes('cuu-ho');
 
+
+const isCauCat = normCat.includes('xe-cau') || normCat.includes('cau-tu-hanh') || normCat.includes('gan-cau');
+const isNangDauCat = normCat.includes('nang-dau');
+const isMoiTruongCat = normCat.includes('bon-nuoc') || normCat.includes('hut-chat-thai') || normCat.includes('moi-truong') || normCat.includes('ep-rac') || normCat.includes('quet-duong');
+const isKhachCat = normCat.includes('khach') || normCat.includes('cho');
+
+const extraAioSummary = isCauCat
+  ? 'Nên chọn xe cẩu tự hành cẩu gập hay cẩu ống lồng? Cẩu gập (Palfinger, XCMG...) thao tác linh hoạt không gian hẹp và cứu hộ/nâng hàng gọn; cẩu ống lồng (Unic, Soosan, Kanglim...) vươn tầm xa tốt trên công trình. Tại Ô Tô Chuyên Dùng Phú Cường, hỗ trợ trả góp và vốn đối ứng dự kiến khoảng 20%.'
+  : (isNangDauCat
+    ? 'Xe nâng đầu chở máy công trình cần lưu ý gì? Cần chọn tải trọng chassis phù hợp máy xúc, máy đào, xe lu, kết hợp mặt sàn/cầu dẫn chịu lực cao và tời kéo thủy lực an toàn. Hồ sơ thiết kế đạt chuẩn Thông tư 30/2024/TT-BGTVT, vốn đối ứng dự kiến khoảng 20%.'
+    : (isMoiTruongCat
+      ? 'Xe bồn nước, hút chất thải và xe môi trường chọn cấu hình thế nào? Cần xác định đúng thể tích khối, vật liệu bồn chống ăn mòn và cơ cấu bơm/ép rác/quét hút phù hợp đô thị, khu công nghiệp. Liên hệ Ô Tô Chuyên Dùng Phú Cường qua Hotline/Zalo 0922 77 77 03 để tư vấn cấu hình.'
+      : (isKhachCat
+        ? 'Đầu tư xe khách dịch vụ, đưa đón cần chú trọng yếu tố nào? Ưu tiên độ êm ái khung gầm, khoang hành lý, tiêu hao nhiên liệu và hồ sơ đăng kiểm hợp lệ; tham khảo công cụ Tính giá lăn bánh hoặc liên hệ Hotline/Zalo 0922 77 77 03 (Mr. Hoàng Vũ).'
+        : '')));
+
 const aiOverviewLead = isBonCamCat
   ? 'Nên chọn xe bồn cám trục vít hay thổi khí nén? Bồn trục vít xả nhanh, ít vỡ cám, hỗ trợ điện 3 pha tại trại; bồn thổi khí nén phù hợp xả qua ống lên silo cao. Tại Ô Tô Chuyên Dùng Phú Cường, bồn đóng thép SS400 hoặc inox SUS304 (14–36 khối), vốn đối ứng trả trước khoảng 20%.'
   : (isCuuHoCat
@@ -591,6 +607,77 @@ const breadcrumbSchema = {
             </table>
           </div>
         )}
+        
+        {isCauCat && (
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse bg-white text-xs sm:text-sm rounded-lg overflow-hidden">
+              <thead>
+                <tr class="bg-slate-800 text-white text-left">
+                  <th class="p-2.5 border border-slate-300">Dòng cẩu</th>
+                  <th class="p-2.5 border border-slate-300">Đặc điểm vận hành</th>
+                  <th class="p-2.5 border border-slate-300">Ứng dụng chính</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-bold">Cẩu ống lồng (Unic, Soosan, Kanglim)</td>
+                  <td class="p-2.5 border border-slate-200">Vươn cần xa, nâng hàng lên cao ổn định</td>
+                  <td class="p-2.5 border border-slate-200">Vật liệu xây dựng, kết cấu thép, công trình</td>
+                </tr>
+                <tr class="bg-slate-50">
+                  <td class="p-2.5 border border-slate-200 font-bold">Cẩu gập (Palfinger, XCMG...)</td>
+                  <td class="p-2.5 border border-slate-200">Gập gọn sau cabin, thao tác linh hoạt chỗ hẹp</td>
+                  <td class="p-2.5 border border-slate-200">Cứu hộ giao thông, giao hàng đô thị &amp; kho bãi</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {isNangDauCat && (
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse bg-white text-xs sm:text-sm rounded-lg overflow-hidden">
+              <thead>
+                <tr class="bg-slate-800 text-white text-left">
+                  <th class="p-2.5 border border-slate-300">Hạng mục</th>
+                  <th class="p-2.5 border border-slate-300">Tiêu chí chọn cấu hình</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-bold">Tải trọng &amp; kích thước sàn</td>
+                  <td class="p-2.5 border border-slate-200">Khớp tổng tải/tải trọng cho phép và kích thước máy xúc, máy đào, xe lu</td>
+                </tr>
+                <tr class="bg-slate-50">
+                  <td class="p-2.5 border border-slate-200 font-bold">Cơ cấu nâng hạ &amp; tời kéo</td>
+                  <td class="p-2.5 border border-slate-200">Thủy lực đồng bộ, cầu dẫn chịu lực, hồ sơ chuẩn Thông tư 30/2024/TT-BGTVT</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {isMoiTruongCat && (
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse bg-white text-xs sm:text-sm rounded-lg overflow-hidden">
+              <thead>
+                <tr class="bg-slate-800 text-white text-left">
+                  <th class="p-2.5 border border-slate-300">Nhóm xe môi trường</th>
+                  <th class="p-2.5 border border-slate-300">Yếu tố kỹ thuật cần đối chiếu</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-bold">Bồn nước / Phun rửa đường</td>
+                  <td class="p-2.5 border border-slate-200">Dung tích khối, chống rỉ sét lòng bồn, áp lực bơm phun tưới</td>
+                </tr>
+                <tr class="bg-slate-50">
+                  <td class="p-2.5 border border-slate-200 font-bold">Hút chất thải / Ép rác / Quét đường</td>
+                  <td class="p-2.5 border border-slate-200">Thể tích bồn/thùng, công suất bơm hút/ép, điều kiện vận hành thực tế</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+
         {isCuuHoCat && (
           <div class="overflow-x-auto">
             <table class="w-full border-collapse bg-white text-xs sm:text-sm rounded-lg overflow-hidden">
