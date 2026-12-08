@@ -28,6 +28,16 @@ function normalizeStr(str: string) {
 
 const normCat = normalizeStr(rawCat);
 
+const isBonCamCat = normCat === 'bon-thuc-pham' || normCat.includes('bon-cam');
+const isCuuHoCat = normCat === 'cuu-ho' || normCat.includes('cuu-ho');
+
+const aiOverviewLead = isBonCamCat
+  ? 'Nên chọn xe bồn cám trục vít hay thổi khí nén? Bồn trục vít xả nhanh, ít vỡ cám, hỗ trợ điện 3 pha tại trại; bồn thổi khí nén phù hợp xả qua ống lên silo cao. Tại Ô Tô Chuyên Dùng Phú Cường, bồn đóng thép SS400 hoặc inox SUS304 (14–36 khối), vốn đối ứng trả trước khoảng 20%.'
+  : (isCuuHoCat
+    ? 'Xe cứu hộ sàn trượt dưới 3.5 tấn chạy bằng lái nào? Nhóm xe cứu hộ dưới 3.5 tấn vận hành bằng bằng lái B2 theo quy định hiện hành, phù hợp cứu hộ xe con, xe số tự động và xe tải nhẹ; dòng 2–3 chức năng hoặc gắn cẩu đáp ứng xe tải nặng hơn.'
+    : '');
+
+
 const CATEGORY_SEO_META: Record<string, { title: string; h1: string; desc: string; intro: string }> = {
   'xe-tai-chuyen-dung': {
     title: 'Kho Xe Tải Chuyên Dùng & Ô Tô Chuyên Dùng Chính Hãng | Phú Cường Auto',
@@ -546,6 +556,73 @@ const breadcrumbSchema = {
   </style>
 
   <main class="container mx-auto px-4 py-6 sm:py-8 max-w-7xl">
+
+{aiOverviewLead && (
+    <details class="mb-5 group rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-3 text-slate-800 shadow-xs transition">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-xs sm:text-sm font-bold text-blue-900">
+        <span>💡 Tư vấn chọn cấu hình &amp; Bảng so sánh nhanh (Bấm để xem chi tiết)</span>
+        <span class="shrink-0 rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-extrabold text-blue-800 group-open:hidden">Xem bảng ▾</span>
+        <span class="hidden shrink-0 rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-extrabold text-slate-700 group-open:inline">Thu gọn ▴</span>
+      </summary>
+      <div class="mt-3 space-y-3 border-t border-slate-200 pt-3">
+        <p class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">{aiOverviewLead}</p>
+        {isBonCamCat && (
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse bg-white text-xs sm:text-sm rounded-lg overflow-hidden">
+              <thead>
+                <tr class="bg-slate-800 text-white text-left">
+                  <th class="p-2.5 border border-slate-300">Tiêu chí</th>
+                  <th class="p-2.5 border border-slate-300">Bồn cám xả trục vít</th>
+                  <th class="p-2.5 border border-slate-300">Bồn cám thổi khí nén</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-bold">Xả cám &amp; chống nghẹt</td>
+                  <td class="p-2.5 border border-slate-200">Xả nhanh, ít vỡ hạt, hỗ trợ điện 3 pha tại trại</td>
+                  <td class="p-2.5 border border-slate-200">Xả qua ống mềm lên silo cao, cần kiểm soát độ ẩm cám</td>
+                </tr>
+                <tr class="bg-slate-50">
+                  <td class="p-2.5 border border-slate-200 font-bold">Vật liệu (14–36 khối)</td>
+                  <td class="p-2.5 border border-slate-200">Thép SS400 hoặc Inox SUS304 (3–5mm)</td>
+                  <td class="p-2.5 border border-slate-200">Thép SS400 hoặc Inox SUS304 chịu áp lực khí nén</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {isCuuHoCat && (
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse bg-white text-xs sm:text-sm rounded-lg overflow-hidden">
+              <thead>
+                <tr class="bg-slate-800 text-white text-left">
+                  <th class="p-2.5 border border-slate-300">Cấu hình</th>
+                  <th class="p-2.5 border border-slate-300">Tải trọng &amp; bằng lái</th>
+                  <th class="p-2.5 border border-slate-300">Xe sự cố phù hợp</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="p-2.5 border border-slate-200 font-bold">Sàn trượt / 2 chức năng</td>
+                  <td class="p-2.5 border border-slate-200">Nhóm dưới 3.5 tấn chạy bằng lái B2</td>
+                  <td class="p-2.5 border border-slate-200">Xe con, xe số tự động gầm thấp, xe tải nhẹ</td>
+                </tr>
+                <tr class="bg-slate-50">
+                  <td class="p-2.5 border border-slate-200 font-bold">3 chức năng / Gắn cẩu</td>
+                  <td class="p-2.5 border border-slate-200">Tùy xe nền (Foton, Dongfeng, Howo, Chenglong)</td>
+                  <td class="p-2.5 border border-slate-200">Xe con, xe tải nhẹ/trung, cứu hộ có cẩu nâng kéo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p class="text-xs text-slate-600">
+          Xưởng <strong>Ô Tô Chuyên Dùng Phú Cường</strong> (Bình Chánh, TP.HCM | Tiền Giang | An Giang) — hồ sơ chuẩn Thông tư 30/2024/TT-BGTVT, dự toán trả trước tại <a href="/tinh-lan-banh" class="text-blue-700 font-bold underline">Tính giá lăn bánh</a> hoặc Zalo/Hotline <strong>0922 77 77 03 (Mr. Hoàng Vũ)</strong>.
+        </p>
+      </div>
+    </details>
+  )}
+
     <!-- Breadcrumb điều hướng đồng nhất -->
     <nav class="text-xs sm:text-sm text-slate-500 mb-4 flex flex-wrap items-center gap-1.5" aria-label="Breadcrumb">
       <a href="/" class="hover:text-blue-700 font-medium">Trang chủ</a>
