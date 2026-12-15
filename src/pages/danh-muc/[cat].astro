@@ -3,6 +3,65 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { allVehicles } from '../../data/vehicles.js';
 import navData from '../../data/navigation.json';
 
+export function getStaticPaths() {
+  const slugSet = new Set([
+    'all',
+    'xe-tai-chuyen-dung',
+    'bon-thuc-pham',
+    'cuu-ho',
+    'xe-cuu-ho-giao-thong',
+    'nang-dau',
+    'bon-nuoc',
+    'bon-hut-chat-thai',
+    'ep-rac',
+    'quet-duong-hut-bui',
+    'xe-cau',
+    'xe-dau-keo-gan-cau',
+    'xe-cho-gia-cam',
+    'xe-16-29-cho',
+    'xe-30-47-cho',
+    'xe-limousine',
+    'xe-khach',
+    'xe-cu',
+    '16-cho',
+    '29-cho',
+    '34-cho',
+    '47-cho',
+    'xe-nang-khac'
+  ]);
+
+  const extractSlug = (u: string) => {
+    if (typeof u !== 'string') return '';
+    if (u.includes('cat=')) return u.split('cat=')[1].split('&')[0].trim();
+    if (u.startsWith('/danh-muc/')) return u.replace('/danh-muc/', '').split('?')[0].replace(/\/$/, '').trim();
+    return '';
+  };
+
+  const menu = Array.isArray(navData?.mainMenu) ? navData.mainMenu : [];
+  for (const m of menu as any[]) {
+    const rootSlug = extractSlug(m?.url);
+    if (rootSlug) slugSet.add(rootSlug);
+    if (Array.isArray(m?.children)) {
+      for (const c of m.children) {
+        const childSlug = extractSlug(c?.url);
+        if (childSlug) slugSet.add(childSlug);
+      }
+    }
+  }
+
+  const vehicles = Array.isArray(allVehicles) ? allVehicles : [];
+  for (const v of vehicles as any[]) {
+    const subKey = String(v?.subKey || '').trim();
+    const catKey = String(v?.category || '').trim();
+    if (/^[a-z0-9-]+$/i.test(subKey)) slugSet.add(subKey);
+    if (/^[a-z0-9-]+$/i.test(catKey)) slugSet.add(catKey);
+  }
+
+  return Array.from(slugSet)
+    .filter(Boolean)
+    .map((cat) => ({ params: { cat } }));
+}
+
 
 const { cat } = Astro.params;
 const rawCat = (cat || '').trim();
