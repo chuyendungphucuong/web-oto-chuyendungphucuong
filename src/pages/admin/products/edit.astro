@@ -265,7 +265,7 @@ const rawDesc = (vehicle?.description || vehicle?.summary || '')
           <button type="button" data-cmd="insertUnorderedList" class="tb-btn px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer">• Danh sách</button>
           <button type="button" data-cmd="insertOrderedList" class="tb-btn px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer">1. Danh sách</button>
           <button type="button" id="btnAddLink" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-blue-700">🔗 Chèn Link</button>
-          <button type="button" id="btnAddInlineImg" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-emerald-700">🖼️ Chèn Ảnh</button>
+          <button type="button" id="btnAddInlineImg" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-emerald-700">🖼️ Chèn Ảnh + Chú Thích</button>
           <input type="file" id="fileInlineImg" accept="image/*" class="hidden" />
         </div>
 
@@ -543,7 +543,13 @@ const rawDesc = (vehicle?.description || vehicle?.summary || '')
         const result = await res.json();
         if (result.success) {
           visualEditor.focus();
-          document.execCommand('insertImage', false, result.url);
+          const defaultAlt = (document.getElementById('inputName')?.value || '').trim();
+          const rawCaption = (prompt('Nhập chú thích & mô tả ảnh (dùng làm thẻ alt chuẩn SEO):', defaultAlt) || '').trim();
+          const safeAlt = (rawCaption || defaultAlt || 'Ô Tô Chuyên Dùng Phú Cường').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const figureHtml = rawCaption
+            ? '<figure class="my-4 text-center"><img src="' + result.url + '" alt="' + safeAlt + '" class="mx-auto rounded-xl max-w-full" /><figcaption class="text-xs text-slate-500 italic mt-2">' + safeAlt + '</figcaption></figure><p><br></p>'
+            : '<figure class="my-4 text-center"><img src="' + result.url + '" alt="' + safeAlt + '" class="mx-auto rounded-xl max-w-full" /></figure><p><br></p>';
+          document.execCommand('insertHTML', false, figureHtml);
           inputRawHtml.value = visualEditor.innerHTML;
         } else alert('❌ Tải ảnh lên thất bại: ' + result.message);
       } catch (err) {
