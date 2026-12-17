@@ -790,16 +790,30 @@ const breadcrumbSchema = {
         <!-- 2. Lọc theo Thương hiệu -->
         <div class="lg:col-span-3">
           <select
-            id="catPriceFilter"
-            aria-label="Lọc theo mức vốn đối ứng"
+            id="catBrandFilter"
+            aria-label="Lọc theo thương hiệu"
             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none cursor-pointer"
           >
-            <option value="all">Tất cả mức vốn (~20%)</option>
-            <option value="under-160">Vốn từ dưới 160 Triệu</option>
-            <option value="160-240">Vốn từ 160 – 240 Triệu</option>
-            <option value="240-360">Vốn từ 240 – 360 Triệu</option>
-            <option value="over-360">Vốn từ trên 360 Triệu</option>
-            <option value="contact">Cấu hình dự án / Liên hệ</option>
+            <option value="all">Tất cả thương hiệu ({availableBrands.length})</option>
+            {availableBrands.map(([brandName, count]) => (
+              <option value={brandName}>{brandName} ({count} xe)</option>
+            ))}
+          </select>
+        </div>
+
+        <!-- 3. Lọc theo Khoảng giá -->
+        <div class="lg:col-span-2">
+          <select
+            id="catPriceFilter"
+            aria-label="Lọc theo khoảng giá"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none cursor-pointer"
+          >
+            <option value="all">Tất cả mức giá</option>
+            <option value="under-800">Dưới 800 Triệu</option>
+            <option value="800-1200">800 Triệu – 1,2 Tỷ</option>
+            <option value="1200-1800">1,2 Tỷ – 1,8 Tỷ</option>
+            <option value="over-1800">Trên 1,8 Tỷ</option>
+            <option value="contact">Giá liên hệ / Dự án</option>
           </select>
         </div>
 
@@ -811,8 +825,8 @@ const breadcrumbSchema = {
             class="w-full px-3.5 py-2.5 bg-blue-50/70 border border-blue-200 rounded-xl text-sm font-bold text-blue-900 focus:bg-white focus:border-blue-600 focus:outline-none cursor-pointer"
           >
             <option value="default">Sắp xếp: Mặc định nổi bật</option>
-            <option value="price-asc">Vốn đối ứng: Thấp đến Cao</option>
-            <option value="price-desc">Vốn đối ứng: Cao đến Thấp</option>
+            <option value="price-asc">Giá bán: Thấp đến Cao</option>
+            <option value="price-desc">Giá bán: Cao đến Thấp</option>
             <option value="payload-desc">Tải trọng: Lớn đến Nhỏ</option>
             <option value="payload-asc">Tải trọng: Nhỏ đến Lớn</option>
             <option value="gross-desc">Tổng trọng tải: Lớn đến Nhỏ</option>
@@ -834,9 +848,6 @@ const breadcrumbSchema = {
           Đặt lại bộ lọc
         </button>
       </div>
-      <p class="text-[11px] sm:text-xs text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 leading-relaxed">
-        <strong class="text-slate-700">Lưu ý:</strong> Mức vốn dự kiến áp dụng cho cấu hình tiêu chuẩn tại xưởng Bình Chánh. Chi phí thực tế thay đổi tùy chọn vật liệu bồn (SS400 / Inox 304), cơ cấu chuyên dùng và hồ sơ lăn bánh từng tỉnh.
-      </p>
     </section>
 
     <!-- LƯỚI DANH SÁCH SẢN PHẨM THUỘC DANH MỤC -->
@@ -852,17 +863,7 @@ const breadcrumbSchema = {
         <div id="categoryVehicleGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredVehicles.map((v: any, idx: number) => {
             const basePrice = Number(v.price || 0);
-            const downPayment = basePrice > 0 ? Math.max(10, Math.floor((basePrice * 0.2) / 10000000) * 10) : 0;
-            const downBucket =
-              downPayment <= 0
-                ? 'contact'
-                : downPayment < 160
-                ? 'under-160'
-                : downPayment <= 240
-                ? '160-240'
-                : downPayment <= 360
-                ? '240-360'
-                : 'over-360';
+            const downPayment = basePrice > 0 ? Math.round((basePrice * 0.2) / 1000000) : 0;
             const badges = getBadges(v);
             const { payloadKg, grossKg } = extractWeightsInKg(v);
             const searchBlob = normalizeStr(`${v.name || ''} ${v.brand || ''} ${v.subCategory || ''} ${JSON.stringify(v.specialSpecs || {})}`);
@@ -871,15 +872,14 @@ const breadcrumbSchema = {
               <article
                 data-order={idx}
                 data-brand={String(v.brand || '').trim().toUpperCase()}
-                data-down={downPayment}
-                data-down-bucket={downBucket}
+                data-price={basePrice}
                 data-payload={payloadKg}
                 data-gross={grossKg}
                 data-search={searchBlob}
                 data-slug={v.slug}
                 data-name={v.name}
                 data-img={v.images?.[0] || '/Logo.png'}
-                data-downpayment={downPayment > 0 ? `Từ ${downPayment.toLocaleString('vi-VN')} Triệu (~20%)` : 'Từ ~20% cấu hình chuẩn'}
+                data-downpayment={downPayment > 0 ? `~${downPayment.toLocaleString('vi-VN')} Triệu` : 'Từ 20% giá xe'}
                 data-specs={JSON.stringify({ ...(v.specialSpecs || {}), ...(v.chassisSpecs || {}) })}
                 class="cat-vehicle-card bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-blue-400 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
               >
@@ -924,18 +924,15 @@ const breadcrumbSchema = {
                 </div>
 
                 <div class="p-4 pt-0 mt-auto space-y-2.5">
-                  <div class="bg-red-50/70 border border-red-100 rounded-xl p-2.5 space-y-0.5">
-                    <span class="block text-[11px] text-slate-600 font-bold uppercase tracking-wide">Vốn đối ứng từ (~20%):</span>
+                  <div class="bg-red-50/70 border border-red-100 rounded-xl p-2.5">
+                    <span class="block text-[11px] text-slate-600 font-bold uppercase tracking-wide">Vốn đối ứng nhận xe:</span>
                     {downPayment > 0 ? (
-                      <span class="block text-sm sm:text-base font-black text-red-600">
-                        Từ {downPayment.toLocaleString('vi-VN')} Triệu đồng
+                      <span class="text-sm sm:text-base font-black text-red-600">
+                        Trả trước chỉ từ ~{downPayment.toLocaleString('vi-VN')} Triệu
                       </span>
                     ) : (
-                      <span class="block text-sm sm:text-base font-black text-red-600">Từ ~20% cấu hình chuẩn</span>
+                      <span class="text-sm sm:text-base font-black text-red-600">Trả trước chỉ từ 20% giá xe</span>
                     )}
-                    <span class="block text-[10px] text-slate-500 leading-snug">
-                      Áp dụng cấu hình tiêu chuẩn tại xưởng Bình Chánh
-                    </span>
                   </div>
 
                   <div class="grid grid-cols-2 gap-2">
@@ -1316,12 +1313,24 @@ const breadcrumbSchema = {
         let visibleCards = [];
         cards.forEach((card) => {
           const cBrand = card.getAttribute('data-brand') || '';
-          const cBucket = card.getAttribute('data-down-bucket') || 'contact';
+          const cPrice = Number(card.getAttribute('data-price') || 0);
           const cSearch = card.getAttribute('data-search') || '';
 
           let matchQuery = !q || cSearch.includes(q);
           let matchBrand = brandVal === 'all' || cBrand === brandVal;
-          let matchPrice = priceVal === 'all' || cBucket === priceVal;
+          let matchPrice = true;
+
+          if (priceVal === 'under-800') {
+            matchPrice = cPrice > 0 && cPrice < 800000000;
+          } else if (priceVal === '800-1200') {
+            matchPrice = cPrice >= 800000000 && cPrice <= 1200000000;
+          } else if (priceVal === '1200-1800') {
+            matchPrice = cPrice > 1200000000 && cPrice <= 1800000000;
+          } else if (priceVal === 'over-1800') {
+            matchPrice = cPrice > 1800000000;
+          } else if (priceVal === 'contact') {
+            matchPrice = cPrice <= 0;
+          }
 
           if (matchQuery && matchBrand && matchPrice) {
             card.classList.remove('hidden');
@@ -1334,8 +1343,8 @@ const breadcrumbSchema = {
         const sortedCards = [...cards].sort((a, b) => {
           const orderA = Number(a.getAttribute('data-order') || 0);
           const orderB = Number(b.getAttribute('data-order') || 0);
-          const priceA = Number(a.getAttribute('data-down') || 0);
-          const priceB = Number(b.getAttribute('data-down') || 0);
+          const priceA = Number(a.getAttribute('data-price') || 0);
+          const priceB = Number(b.getAttribute('data-price') || 0);
           const payA = Number(a.getAttribute('data-payload') || 0);
           const payB = Number(b.getAttribute('data-payload') || 0);
           const grossA = Number(a.getAttribute('data-gross') || 0);

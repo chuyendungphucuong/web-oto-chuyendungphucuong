@@ -221,7 +221,7 @@ const otherVehicles = featuredOther.length > 0 ? featuredOther : otherVehiclesRa
               <p><strong>Showroom 2:</strong> 95 Quốc lộ 1A, Nhị Quý, Tiền Giang</p>
               <p><strong>Showroom 3:</strong> 26 Trần Hưng Đạo, Bình Đức, An Giang</p>
             </div>
-            <a data-track="call-lead" href="tel:0922777703" class="block bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-center transition shadow-sm">
+            <a href="tel:0922777703" class="block bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-center transition shadow-sm">
               📞 Hotline Tư Vấn: 0922 77 77 03
             </a>
           </div>
@@ -307,7 +307,7 @@ const otherVehicles = featuredOther.length > 0 ? featuredOther : otherVehiclesRa
                     </p>
                     <p class="text-red-600 font-black text-base sm:text-lg leading-snug break-words">
                       {vehicle.price && Number(vehicle.price) > 0
-                        ? `Vốn đối ứng từ ${Math.max(10, Math.floor((Number(vehicle.price) * 0.2) / 10000000) * 10).toLocaleString('vi-VN')} Triệu (~20%)`
+                        ? `Trả trước chỉ từ ~${Math.round((Number(vehicle.price) * 0.2) / 1000000).toLocaleString('vi-VN')} Triệu`
                         : 'Trả trước chỉ từ 20% giá xe'}
                     </p>
                     <p class="text-[11px] font-semibold text-blue-700 mt-0.5">
@@ -399,7 +399,7 @@ const otherVehicles = featuredOther.length > 0 ? featuredOther : otherVehiclesRa
                     </p>
                     <p class="text-red-600 font-black text-base sm:text-lg leading-snug break-words">
                       {vehicle.price && Number(vehicle.price) > 0
-                        ? `Vốn đối ứng từ ${Math.max(10, Math.floor((Number(vehicle.price) * 0.2) / 10000000) * 10).toLocaleString('vi-VN')} Triệu (~20%)`
+                        ? `Trả trước chỉ từ ~${Math.round((Number(vehicle.price) * 0.2) / 1000000).toLocaleString('vi-VN')} Triệu`
                         : 'Trả trước chỉ từ 20% giá xe'}
                     </p>
                     <p class="text-[11px] font-semibold text-blue-700 mt-0.5">
@@ -435,7 +435,7 @@ const otherVehicles = featuredOther.length > 0 ? featuredOther : otherVehiclesRa
             </p>
           </div>
           <div class="flex flex-wrap gap-3 shrink-0">
-            <a data-track="call-lead" href="tel:0922777703" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-3 rounded-xl text-xs sm:text-sm transition shadow-sm">
+            <a href="tel:0922777703" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-3 rounded-xl text-xs sm:text-sm transition shadow-sm">
               Đặt Lịch Tham Quan Xưởng &amp; Xem Xe Mẫu
             </a>
           </div>
