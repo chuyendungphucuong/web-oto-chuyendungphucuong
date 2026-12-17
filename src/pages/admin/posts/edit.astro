@@ -1,4 +1,6 @@
 ---
+import fs from "node:fs";
+import path from "node:path";
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import postsData from "../../../data/posts.json";
 import navData from "../../../data/navigation.json";
@@ -40,6 +42,49 @@ const initialFaqs = Array.isArray(post?.faqs)
   : [];
 
 const initialDate = post?.date || "";
+
+function scanExistingImages() {
+  const imagesRoot = path.resolve(process.cwd(), "public/images");
+  const results = [];
+  const allowedExt = new Set([".webp", ".jpg", ".jpeg", ".png", ".gif", ".avif"]);
+
+  function walk(dir, relPrefix = "") {
+    if (!fs.existsSync(dir)) return;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      const fullPath = path.join(dir, entry.name);
+      const relPath = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (entry.isFile()) {
+        const ext = path.extname(entry.name).toLowerCase();
+        if (allowedExt.has(ext)) {
+          const folder = relPrefix.split("/")[0] || "khac";
+          let mtime = 0;
+          try {
+            mtime = fs.statSync(fullPath).mtimeMs;
+          } catch {}
+          results.push({
+            url: `/images/${relPath}`,
+            name: entry.name,
+            folder,
+            mtime
+          });
+        }
+      }
+    }
+  }
+
+  try {
+    walk(imagesRoot);
+  } catch {}
+
+  results.sort((a, b) => b.mtime - a.mtime);
+  return results;
+}
+
+const existingImages = scanExistingImages();
 ---
 
 <AdminLayout title={isEditMode ? "Chỉnh Sửa Bài Viết Tin Tức" : "Viết Bài Viết Mới"} activeTab="posts">
@@ -135,12 +180,19 @@ const initialDate = post?.date || "";
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Ảnh đại diện bài viết:</label>
-            <div class="flex gap-2">
-              <input type="text" id="inputImage" value={post?.image || ""} placeholder="/images/posts/..." class="flex-1 p-3 border rounded-xl font-mono text-xs outline-none" />
+            <div class="flex flex-wrap gap-2">
+              <input type="text" id="inputImage" value={post?.image || ""} placeholder="/images/posts/..." class="flex-1 min-w-[160px] p-3 border rounded-xl font-mono text-xs outline-none" />
               <input type="file" id="fileBannerPost" accept="image/*" class="hidden" />
-              <button type="button" id="btnUploadBanner" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 rounded-xl text-xs cursor-pointer shrink-0 transition">
-                📤 Chọn ảnh
+              <button type="button" id="btnPickBannerGallery" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs cursor-pointer shrink-0 transition">
+                🗂️ Ảnh có sẵn
               </button>
+              <button type="button" id="btnUploadBanner" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-2.5 rounded-xl text-xs cursor-pointer shrink-0 transition">
+                📤 Tải ảnh mới
+              </button>
+            </div>
+            <div id="bannerPreviewWrap" class={"mt-2 flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-200 " + (post?.image ? "" : "hidden")}>
+              <img id="bannerPreviewImg" src={post?.image || ""} alt="Xem trước ảnh đại diện" class="w-20 h-14 object-cover rounded-lg border border-slate-300 bg-white" />
+              <span id="bannerPreviewPath" class="text-[11px] font-mono text-slate-600 break-all">{post?.image || ""}</span>
             </div>
           </div>
         </div>
@@ -202,7 +254,8 @@ const initialDate = post?.date || "";
             <button type="button" data-cmd="insertUnorderedList" class="tb-btn px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer">• Danh sách</button>
             <button type="button" data-cmd="insertOrderedList" class="tb-btn px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer">1. Danh sách</button>
             <button type="button" id="btnAddLink" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-blue-700">🔗 Chèn Link</button>
-            <button type="button" id="btnAddInlineImg" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-emerald-700">🖼️ Chèn Ảnh + Chú Thích</button>
+            <button type="button" id="btnPickInlineGallery" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs cursor-pointer font-bold shadow-xs">🗂️ Chèn Ảnh Có Sẵn</button>
+            <button type="button" id="btnAddInlineImg" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs hover:bg-blue-50 cursor-pointer font-semibold text-slate-700">📤 Tải Ảnh Mới</button>
             <input type="file" id="fileInlineImg" accept="image/*" class="hidden" />
           </div>
 
@@ -237,7 +290,50 @@ const initialDate = post?.date || "";
     </div>
   </div>
 
-  <script is:inline define:vars={{ savedHtml: rawPostContent, initialFaqs, initialDate }}>
+  <!-- MODAL CHỌN ẢNH CÓ SẴN TRÊN WEBSITE -->
+  <div id="existingImageModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200">
+      <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Tối Ưu Dung Lượng Website</span>
+          <h3 id="galleryModalTitle" class="text-base sm:text-lg font-extrabold">Chọn Ảnh Có Sẵn Trên Website</h3>
+        </div>
+        <button type="button" id="btnCloseGalleryModal" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer">
+          ×
+        </button>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3 text-xs sm:text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-7">
+            <input
+              type="text"
+              id="gallerySearchInput"
+              placeholder="Tìm tên ảnh (VD: bon-cam, chenglong, howo, mooc, cuu-ho)..."
+              class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl font-medium text-slate-900 outline-none focus:border-blue-600"
+            />
+          </div>
+          <div class="sm:col-span-5">
+            <select id="galleryFolderFilter" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-600 cursor-pointer">
+              <option value="all">Tất cả thư mục ảnh ({existingImages.length} ảnh)</option>
+              <option value="products">Ảnh sản phẩm (products)</option>
+              <option value="posts">Ảnh bài viết (posts)</option>
+              <option value="khac">Thư mục khác</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="galleryCountLabel" class="font-bold text-blue-800">Hiển thị {existingImages.length} ảnh có sẵn</span>
+          <span>Nhấp trực tiếp vào tấm ảnh bên dưới để chọn</span>
+        </div>
+      </div>
+
+      <div id="galleryGrid" class="p-4 overflow-y-auto flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 bg-white"></div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ savedHtml: rawPostContent, initialFaqs, initialDate, existingImages }}>
     const inputTitle = document.getElementById("inputTitle");
     const inputSlug = document.getElementById("inputSlug");
     const inputImage = document.getElementById("inputImage");
@@ -249,6 +345,8 @@ const initialDate = post?.date || "";
     const faqsContainer = document.getElementById("faqsContainer");
 
     let activeTableCell = null;
+    let galleryMode = "inline";
+    let savedEditorRange = null;
 
     function escapeHtml(str) {
       return String(str || "")
@@ -257,6 +355,23 @@ const initialDate = post?.date || "";
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    function syncBannerPreview(url) {
+      const wrap = document.getElementById("bannerPreviewWrap");
+      const img = document.getElementById("bannerPreviewImg");
+      const pathLabel = document.getElementById("bannerPreviewPath");
+      const cleanUrl = (url || "").trim();
+      if (!wrap || !img || !pathLabel) return;
+      if (cleanUrl) {
+        img.src = cleanUrl;
+        pathLabel.textContent = cleanUrl;
+        wrap.classList.remove("hidden");
+      } else {
+        wrap.classList.add("hidden");
+      }
+    }
+
+    inputImage?.addEventListener("input", () => syncBannerPreview(inputImage.value));
 
     function updateCharCounters() {
       const tLen = (inputTitle?.value || "").length;
@@ -363,7 +478,133 @@ const initialDate = post?.date || "";
       }
     });
 
-    // Tải ảnh đại diện
+    function insertFigureAtCursor(imageUrl) {
+      const fallbackCaption = inputTitle.value.trim() || "Ô Tô Chuyên Dùng Phú Cường";
+      const userCaption = prompt(
+        "Nhập dòng chú thích & thẻ SEO Alt hiển thị bên dưới ảnh (để trống sẽ lấy theo tiêu đề bài viết):",
+        fallbackCaption
+      );
+      if (userCaption === null) return;
+      const finalCaption = userCaption.trim() ? userCaption.trim() : fallbackCaption;
+      const safeCaption = escapeHtml(finalCaption);
+      const figureHtml = `<figure><img src="${imageUrl}" alt="${safeCaption}" loading="lazy" /><figcaption>${safeCaption}</figcaption></figure><p><br></p>`;
+
+      visualEditor.focus();
+      const sel = window.getSelection();
+      if (savedEditorRange && visualEditor.contains(savedEditorRange.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedEditorRange);
+      }
+      if (sel && sel.rangeCount > 0 && visualEditor.contains(sel.anchorNode)) {
+        document.execCommand("insertHTML", false, figureHtml);
+      } else {
+        visualEditor.insertAdjacentHTML("beforeend", figureHtml);
+      }
+      savedEditorRange = null;
+      inputRawHtml.value = visualEditor.innerHTML;
+    }
+
+    // MODAL CHỌN ẢNH CÓ SẴN TRÊN WEB
+    const galleryModal = document.getElementById("existingImageModal");
+    const galleryModalTitle = document.getElementById("galleryModalTitle");
+    const gallerySearchInput = document.getElementById("gallerySearchInput");
+    const galleryFolderFilter = document.getElementById("galleryFolderFilter");
+    const galleryCountLabel = document.getElementById("galleryCountLabel");
+    const galleryGrid = document.getElementById("galleryGrid");
+
+    function renderGalleryItems() {
+      if (!galleryGrid) return;
+      const allList = Array.isArray(existingImages) ? existingImages : [];
+      const q = makeSlug(gallerySearchInput?.value || "");
+      const folderVal = galleryFolderFilter?.value || "all";
+
+      const filtered = allList.filter((item) => {
+        const matchFolder =
+          folderVal === "all" ||
+          (folderVal === "khac" ? item.folder !== "products" && item.folder !== "posts" : item.folder === folderVal);
+        const matchQuery = !q || makeSlug(item.url).includes(q);
+        return matchFolder && matchQuery;
+      });
+
+      if (galleryCountLabel) {
+        galleryCountLabel.textContent = `Hiển thị ${filtered.length} / ${allList.length} ảnh có sẵn`;
+      }
+
+      if (filtered.length === 0) {
+        galleryGrid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-500 font-semibold">Không tìm thấy ảnh nào khớp với từ khóa "${escapeHtml(gallerySearchInput?.value || "")}".</div>`;
+        return;
+      }
+
+      galleryGrid.innerHTML = filtered.map((item) => `
+        <button
+          type="button"
+          data-img-url="${escapeHtml(item.url)}"
+          class="gallery-item-card group text-left border border-slate-200 hover:border-blue-600 rounded-xl overflow-hidden bg-slate-50 hover:bg-blue-50/40 transition flex flex-col cursor-pointer shadow-2xs"
+        >
+          <div class="aspect-[4/3] w-full bg-slate-100 overflow-hidden relative">
+            <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-slate-900/80 text-white">
+              ${escapeHtml(item.folder)}
+            </span>
+          </div>
+          <div class="p-2 space-y-0.5">
+            <p class="text-[11px] font-bold text-slate-800 group-hover:text-blue-700 line-clamp-2 break-all leading-snug">${escapeHtml(item.name)}</p>
+          </div>
+        </button>
+      `).join("");
+
+      galleryGrid.querySelectorAll(".gallery-item-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const pickedUrl = card.getAttribute("data-img-url");
+          if (!pickedUrl) return;
+          galleryModal?.classList.add("hidden");
+          if (galleryMode === "banner") {
+            inputImage.value = pickedUrl;
+            syncBannerPreview(pickedUrl);
+          } else {
+            insertFigureAtCursor(pickedUrl);
+          }
+        });
+      });
+    }
+
+    function openImageGalleryModal(mode) {
+      galleryMode = mode;
+      if (galleryModalTitle) {
+        galleryModalTitle.textContent =
+          mode === "banner"
+            ? "Chọn Ảnh Đại Diện Từ Kho Ảnh Có Sẵn"
+            : "Chọn Ảnh Có Sẵn Để Chèn Vào Bài Viết";
+      }
+      renderGalleryItems();
+      galleryModal?.classList.remove("hidden");
+      gallerySearchInput?.focus();
+    }
+
+    document.getElementById("btnPickBannerGallery")?.addEventListener("click", () => {
+      openImageGalleryModal("banner");
+    });
+
+    document.getElementById("btnPickInlineGallery")?.addEventListener("click", () => {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && visualEditor.contains(sel.anchorNode)) {
+        savedEditorRange = sel.getRangeAt(0).cloneRange();
+      } else {
+        savedEditorRange = null;
+      }
+      openImageGalleryModal("inline");
+    });
+
+    document.getElementById("btnCloseGalleryModal")?.addEventListener("click", () => {
+      galleryModal?.classList.add("hidden");
+    });
+    galleryModal?.addEventListener("click", (e) => {
+      if (e.target === galleryModal) galleryModal.classList.add("hidden");
+    });
+    gallerySearchInput?.addEventListener("input", renderGalleryItems);
+    galleryFolderFilter?.addEventListener("change", renderGalleryItems);
+
+    // Tải ảnh đại diện mới
     const fileBanner = document.getElementById("fileBannerPost");
     document.getElementById("btnUploadBanner")?.addEventListener("click", () => fileBanner.click());
     fileBanner?.addEventListener("change", async () => {
@@ -376,14 +617,16 @@ const initialDate = post?.date || "";
       try {
         const res = await fetch("/api/upload-image", { method: "POST", body: formData });
         const result = await res.json();
-        if (result.success) inputImage.value = result.url;
-        else alert("❌ Lỗi tải ảnh: " + result.message);
+        if (result.success) {
+          inputImage.value = result.url;
+          syncBannerPreview(result.url);
+        } else alert("❌ Lỗi tải ảnh: " + result.message);
       } catch (err) {
         alert("❌ Lỗi kết nối khi tải ảnh đại diện!");
       }
     });
 
-    // Chèn ảnh kèm dòng chú thích tự động (<figure> + <figcaption>)
+    // Tải ảnh mới chèn vào nội dung
     const fileInlineImg = document.getElementById("fileInlineImg");
     document.getElementById("btnAddInlineImg")?.addEventListener("click", () => fileInlineImg.click());
     fileInlineImg?.addEventListener("change", async () => {
@@ -397,23 +640,7 @@ const initialDate = post?.date || "";
         const res = await fetch("/api/upload-image", { method: "POST", body: formData });
         const result = await res.json();
         if (result.success) {
-          const fallbackCaption = inputTitle.value.trim() || "Ô Tô Chuyên Dùng Phú Cường";
-          const userCaption = prompt(
-            "Nhập dòng chú thích hiển thị bên dưới ảnh (để trống sẽ lấy theo tiêu đề bài viết):",
-            fallbackCaption
-          );
-          const finalCaption = (userCaption && userCaption.trim()) ? userCaption.trim() : fallbackCaption;
-          const safeCaption = escapeHtml(finalCaption);
-          const figureHtml = `<figure><img src="${result.url}" alt="${safeCaption}" loading="lazy" /><figcaption>${safeCaption}</figcaption></figure><p><br></p>`;
-
-          visualEditor.focus();
-          const sel = window.getSelection();
-          if (sel && sel.rangeCount > 0 && visualEditor.contains(sel.anchorNode)) {
-            document.execCommand("insertHTML", false, figureHtml);
-          } else {
-            visualEditor.insertAdjacentHTML("beforeend", figureHtml);
-          }
-          inputRawHtml.value = visualEditor.innerHTML;
+          insertFigureAtCursor(result.url);
         } else {
           alert("❌ Tải ảnh thất bại: " + result.message);
         }
@@ -521,7 +748,10 @@ const initialDate = post?.date || "";
         }
         if (!isEditMode && data.slug) inputSlug.value = data.slug;
         if (data.author) document.getElementById("inputAuthor").value = data.author;
-        if (data.image) inputImage.value = data.image;
+        if (data.image) {
+          inputImage.value = data.image;
+          syncBannerPreview(data.image);
+        }
         if (data.excerpt && inputExcerpt) inputExcerpt.value = data.excerpt;
         if (data.summary && inputSummary) inputSummary.value = data.summary;
         if (data.videoUrl || data.youtubeUrl) {
