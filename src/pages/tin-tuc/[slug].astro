@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LocalShowroomFooter from '../../components/LocalShowroomFooter.astro';
 import postsData from '../../data/posts.json';
 
 export function getStaticPaths() {
@@ -248,10 +249,10 @@ const readingMinutes = Math.max(1, Math.ceil((rawPlainText ? rawPlainText.split(
             Đội ngũ kỹ sư và chuyên viên Ô Tô Chuyên Dùng Phú Cường sẵn sàng hỗ trợ báo giá lăn bánh và hồ sơ ngân hàng lên đến 80% - 85%.
           </p>
           <div class="space-y-2.5 pt-1">
-            <a href="tel:0922777703" class="block w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 px-4 rounded-xl text-center transition text-sm shadow">
+            <a data-track="call-lead" href="tel:0922777703" class="block w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 px-4 rounded-xl text-center transition text-sm shadow">
               📞 Gọi Hotline: 0922 77 77 03
             </a>
-            <a href="https://zalo.me/0922777703" target="_blank" rel="noopener noreferrer" class="block w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl text-center transition text-sm">
+            <a data-track="zalo-lead" href="https://zalo.me/0922777703" target="_blank" rel="noopener noreferrer" class="block w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl text-center transition text-sm">
               💬 Nhắn Zalo Nhận Báo Giá
             </a>
             <a href="/tinh-lan-banh" class="block w-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold py-2.5 px-4 rounded-xl text-center transition text-xs sm:text-sm">
@@ -282,6 +283,8 @@ const readingMinutes = Math.max(1, Math.ceil((rawPlainText ? rawPlainText.split(
         )}
       </aside>
     </div>
+
+    <LocalShowroomFooter contextTitle={post.title} />
 
     <!-- === START INLINE YOUTUBE AUTO-EMBED === -->
     <script is:inline>

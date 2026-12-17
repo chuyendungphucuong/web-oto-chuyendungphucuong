@@ -1,4 +1,5 @@
 ---
+import crypto from 'node:crypto';
 import __finSettings from '../data/financial-settings.json';
 const __rawRate = Number((__finSettings as any)?.defaultAnnualInterestRate ?? 0.095);
 const __adminDefaultRate = __rawRate <= 1 ? Math.round(__rawRate * 10000) / 100 : __rawRate;
@@ -45,6 +46,7 @@ const enrichedVehicles = vehicleList.map((v: any) => {
     subCategory: syncedSubCategory,
     price: Number(v.price || 0),
     minPrice: Number(v.minPrice || v.price || 0),
+    downTrieu: Number(v.price || 0) > 0 ? Math.max(10, Math.floor((Number(v.price || 0) * 0.2) / 10000000) * 10) : 0,
     image: firstImg,
     isBus: metrics.isBus,
     payloadKg: metrics.payloadKg,
@@ -52,7 +54,12 @@ const enrichedVehicles = vehicleList.map((v: any) => {
     seats: metrics.seats,
     chassisSpecs: v.chassisSpecs || v.chassis_specs || {},
     specialSpecs: v.specialSpecs || v.special_specs || {},
-    upgradeOptions: Array.isArray(v.upgradeOptions) ? v.upgradeOptions : []
+    upgradeOptions: Array.isArray(v.upgradeOptions) ? v.upgradeOptions : [],
+    publicUpgrades: (Array.isArray(v.upgradeOptions) ? v.upgradeOptions : []).map((u: any) => ({
+      name: u?.name || '',
+      tierShift: Math.max(0, Math.round((Number(u?.extraPrice || 0) * 0.2) / 10000000) * 10),
+      specChanges: u?.specChanges || {}
+    }))
   };
 });
 
@@ -69,8 +76,25 @@ const firstCar = enrichedVehicles[0] || {
   brand: '',
   subCategory: '',
   price: 0,
+  downTrieu: 0,
   image: ''
 };
+
+// Mã hóa AES-256-GCM bảng giá gốc & giá tối thiểu cho Chế độ Nội bộ (không lộ trong HTML tĩnh)
+const secretPricingMap: Record<string, { price: number; minPrice: number; extraPrices: number[] }> = {};
+enrichedVehicles.forEach((v: any) => {
+  secretPricingMap[v.slug] = {
+    price: Number(v.price || 0),
+    minPrice: Number(v.minPrice || v.price || 0),
+    extraPrices: (Array.isArray(v.upgradeOptions) ? v.upgradeOptions : []).map((u: any) => Number(u?.extraPrice || 0))
+  };
+});
+const vaultKey = crypto.createHash('sha256').update('7703|Hvd201189@').digest();
+const vaultIv = crypto.randomBytes(12);
+const vaultCipher = crypto.createCipheriv('aes-256-gcm', vaultKey, vaultIv);
+const vaultEnc = Buffer.concat([vaultCipher.update(JSON.stringify(secretPricingMap), 'utf8'), vaultCipher.final()]);
+const vaultTag = vaultCipher.getAuthTag();
+const encryptedPriceVault = Buffer.concat([vaultIv, vaultEnc, vaultTag]).toString('base64');
 ---
 
 <BaseLayout title="Công cụ dự toán giá lăn bánh & Lưu file PDF | Phú Cường Auto">
@@ -305,7 +329,7 @@ const firstCar = enrichedVehicles[0] || {
                   {firstCar.name}
                 </h3>
                 <p id="cardVehiclePrice" class="text-xs sm:text-sm font-black text-red-600">
-                  {Number(firstCar.price) > 0 ? `💳 Trả trước chỉ từ: ~${Math.round((Number(firstCar.price) * 0.2) / 1000000).toLocaleString('vi-VN')} Triệu` : '💳 Trả trước chỉ từ 20% giá xe'}
+                  {Number(firstCar.downTrieu || 0) > 0 ? `💳 Vốn đối ứng từ: ${Number(firstCar.downTrieu).toLocaleString('vi-VN')} Triệu (~20%)` : '💳 Vốn đối ứng từ ~20% cấu hình chuẩn'}
                 </p>
               </div>
               <div class="shrink-0">
@@ -322,17 +346,16 @@ const firstCar = enrichedVehicles[0] || {
             <!-- Select ẩn lưu dữ liệu chuẩn để tương thích 100% với bộ tính toán -->
             <select id="selectCarModel" class="hidden">
               {enrichedVehicles.map((v) => (
-                <option 
+                <option
                   value={v.slug}
                   data-name={v.name}
                   data-brand={v.brand}
                   data-cat={v.subCategory}
-                  data-price={v.price}
-                  data-minprice={v.minPrice || v.price || 0}
+                  data-down-trieu={v.downTrieu}
                   data-image={v.image}
                   data-chassis={JSON.stringify(v.chassisSpecs)}
                   data-special={JSON.stringify(v.specialSpecs)}
-                  data-upgrades={JSON.stringify(v.upgradeOptions || [])}
+                  data-upgrades={JSON.stringify(v.publicUpgrades || [])}
                   data-isbus={v.isBus ? 'true' : 'false'}
                   data-payload={v.payloadKg}
                   data-weight={v.totalWeightKg}
@@ -342,6 +365,7 @@ const firstCar = enrichedVehicles[0] || {
                 </option>
               ))}
             </select>
+            <script id="salePriceVaultData" type="text/plain" set:html={encryptedPriceVault} />
           </div>
 
           <!-- KHUNG TÙY CHỌN NÂNG CẤP CẤU HÌNH CỦA XE ĐANG CHỌN -->
@@ -744,6 +768,23 @@ const firstCar = enrichedVehicles[0] || {
                 </div>
               </div>
 
+              <!-- TẦNG 2: CHỐT BẢNG CHIẾT TÍNH QUA ZALO (AUTO-COPY CẤU HÌNH) -->
+              <div id="publicRolloutZaloBox" class="bg-slate-900 text-white p-4 rounded-2xl border border-slate-700 space-y-2.5 mt-4 shadow-sm">
+                <span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Nhận Bảng Chiết Tính Xuất Xưởng</span>
+                <p class="text-xs sm:text-sm font-extrabold leading-snug">
+                  Nhận bảng chiết tính từng hạng mục &amp; Lịch trả góp chi tiết qua Zalo (0922 77 77 03)
+                </p>
+                <button
+                  type="button"
+                  id="btnRolloutZaloQuote"
+                  data-track="zalo-lead"
+                  class="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-md cursor-pointer flex items-center justify-center gap-2"
+                >
+                  💬 Nhận bảng chiết tính từng hạng mục &amp; Lịch trả góp qua Zalo
+                </button>
+                <p id="rolloutZaloFeedback" class="hidden text-[11px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/70 rounded-lg px-3 py-2 leading-relaxed"></p>
+              </div>
+
               <!-- FORM THU LEAD DÀNH CHO KHÁCH HÀNG (ẨN ĐI KHI CHUYÊN VIÊN BẬT CHẾ ĐỘ NỘI BỘ) -->
               <form id="rolloutPageLeadForm" class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-blue-600 shadow-md space-y-3 mt-4">
                 <input type="hidden" name="access_key" value="3f9f6577-6ee2-4393-9651-7dbe59109431" />
@@ -788,7 +829,7 @@ const firstCar = enrichedVehicles[0] || {
           </div>
 
           <div class="mt-4 pt-3 border-t border-gray-200">
-            <a href="tel:0922777703" class="block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-center transition text-sm shadow-sm">
+            <a data-track="call-lead" href="tel:0922777703" class="block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-center transition text-sm shadow-sm">
               📞 Cần báo giá gấp? Gọi ngay: 0922 77 77 03 (Mr. Hoàng Vũ)
             </a>
           </div>
@@ -909,7 +950,7 @@ const firstCar = enrichedVehicles[0] || {
                     {v.name}
                   </h4>
                   <div class="flex items-center justify-between pt-0.5">
-                    <span class="text-xs font-black text-red-600">{Number(v.price) > 0 ? `Trả trước ~${Math.round((Number(v.price) * 0.2) / 1000000).toLocaleString('vi-VN')} Triệu` : 'Trả trước từ 20%'}</span>
+                    <span class="text-xs font-black text-red-600">{Number(v.downTrieu || 0) > 0 ? `Vốn từ ${Number(v.downTrieu).toLocaleString('vi-VN')} Triệu (~20%)` : 'Vốn từ ~20%'}</span>
                     <span class="text-[10px] font-bold text-blue-600 bg-blue-50 group-hover:bg-blue-600 group-hover:text-white px-2 py-0.5 rounded transition">
                       Chọn &rarr;
                     </span>
@@ -1157,12 +1198,12 @@ const firstCar = enrichedVehicles[0] || {
       };
     }
 
-    // Bảo mật 2 lớp Chế độ Chuyên Viên Nội Bộ + Ghi nhớ thiết bị cá nhân
-    const EXPECTED_TOKEN = 'NzcwM3xIdmQyMDExODlA'; // Base64("7703|Hvd201189@")
-    const SALE_DEVICE_KEY = 'pc_sale_trusted_device_v3';
-    const SALE_SESSION_KEY = 'pc_sale_session_v3';
+    // Bảo mật AES-256-GCM cho Chế độ Chuyên Viên Nội Bộ (không lưu giá gốc hay mật khẩu trong mã nguồn)
+    const SALE_DEVICE_KEY = 'pc_sale_trusted_cred_v4';
+    const SALE_SESSION_KEY = 'pc_sale_session_cred_v4';
     let isSaleMode = false;
     let isDeviceTrusted = false;
+    let unlockedPricingMap: Record<string, { price: number; minPrice: number; extraPrices: number[] }> | null = null;
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.has('sale')) {
@@ -1172,14 +1213,25 @@ const firstCar = enrichedVehicles[0] || {
       window.history.replaceState({}, document.title, cleanUrl);
     }
 
+    async function decryptSaleVault(credentialStr: string) {
+      const vaultB64 = (document.getElementById('salePriceVaultData')?.textContent || '').trim();
+      if (!vaultB64 || !window.crypto?.subtle) return null;
+      try {
+        const raw = Uint8Array.from(atob(vaultB64), (c) => c.charCodeAt(0));
+        const iv = raw.slice(0, 12);
+        const cipherBytes = raw.slice(12);
+        const keyBytes = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(credentialStr));
+        const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
+        const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, cipherBytes);
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      } catch (e) {
+        return null;
+      }
+    }
+
     try {
       localStorage.removeItem('phucuong_sale_mode');
-      if (localStorage.getItem(SALE_DEVICE_KEY) === EXPECTED_TOKEN) {
-        isSaleMode = true;
-        isDeviceTrusted = true;
-      } else if (sessionStorage.getItem(SALE_SESSION_KEY) === EXPECTED_TOKEN) {
-        isSaleMode = true;
-      }
+      localStorage.removeItem('pc_sale_trusted_device_v3');
     } catch (e) {}
 
     const staffOnlyControls = document.getElementById('staffOnlyControls');
@@ -1256,22 +1308,25 @@ const firstCar = enrichedVehicles[0] || {
 
     
     function getSelectedRolloutUpgrades() {
-      const items = [];
+      const items: { name: string; extra: number; tierShift: number }[] = [];
       let totalExtra = 0;
-      const mergedSpecs = {};
+      let totalTierShift = 0;
+      const mergedSpecs: Record<string, any> = {};
       document.querySelectorAll('.chk-rollout-upgrade').forEach((el) => {
-        const chk = el;
+        const chk = el as HTMLInputElement;
         if (chk.checked) {
           const name = chk.getAttribute('data-name') || '';
-          const extra = Number(chk.getAttribute('data-extra') || 0);
+          const extra = isSaleMode ? Number(chk.getAttribute('data-sale-extra') || 0) : 0;
+          const tierShift = Number(chk.getAttribute('data-tier-shift') || 0);
           totalExtra += extra;
-          if (name) items.push({ name, extra });
+          totalTierShift += tierShift;
+          if (name) items.push({ name, extra, tierShift });
           try {
             Object.assign(mergedSpecs, JSON.parse(chk.getAttribute('data-specs') || '{}'));
           } catch (e) {}
         }
       });
-      return { items, totalExtra, mergedSpecs };
+      return { items, totalExtra, totalTierShift, mergedSpecs };
     }
 
     function renderRolloutUpgradeOptions() {
@@ -1279,7 +1334,9 @@ const firstCar = enrichedVehicles[0] || {
       const list = document.getElementById('rolloutUpgradesList');
       if (!box || !list || !selectModel) return;
       const opt = selectModel.options[selectModel.selectedIndex];
-      let upgrades = [];
+      const slug = opt?.value || '';
+      const saleExtras = (isSaleMode && unlockedPricingMap && unlockedPricingMap[slug]?.extraPrices) || [];
+      let upgrades: any[] = [];
       try {
         upgrades = JSON.parse(opt?.getAttribute('data-upgrades') || '[]');
       } catch (e) { upgrades = []; }
@@ -1293,14 +1350,15 @@ const firstCar = enrichedVehicles[0] || {
       box.classList.remove('hidden');
       list.innerHTML = '';
       upgrades.forEach((u, idx) => {
-        const extraNum = Number(u.extraPrice || 0);
+        const extraNum = isSaleMode ? Number(saleExtras[idx] || 0) : 0;
+        const tierShift = Number(u.tierShift || 0);
         const label = document.createElement('label');
         label.className = 'flex items-start gap-2.5 bg-white p-2.5 rounded-xl border border-emerald-200 hover:border-emerald-500 cursor-pointer select-none transition';
         const priceBadge = (isSaleMode && extraNum > 0)
           ? '<span class="rollout-upg-price text-[11px] font-black text-red-600 ml-1.5">(+' + extraNum.toLocaleString('vi-VN') + ' đ)</span>'
           : '<span class="rollout-upg-price hidden"></span>';
         label.innerHTML =
-          '<input type="checkbox" class="chk-rollout-upgrade mt-0.5 w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0" data-idx="' + idx + '" data-name="' + String(u.name || '').replace(/"/g, '&quot;') + '" data-extra="' + extraNum + '" data-specs="' + JSON.stringify(u.specChanges || {}).replace(/"/g, '&quot;') + '" />' +
+          '<input type="checkbox" class="chk-rollout-upgrade mt-0.5 w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0" data-idx="' + idx + '" data-name="' + String(u.name || '').replace(/"/g, '&quot;') + '" data-tier-shift="' + tierShift + '" data-sale-extra="' + extraNum + '" data-specs="' + JSON.stringify(u.specChanges || {}).replace(/"/g, '&quot;') + '" />' +
           '<div class="flex-1 min-w-0 text-xs">' +
             '<span class="font-extrabold text-slate-900">' + (u.name || '') + '</span>' + priceBadge +
           '</div>';
@@ -1315,9 +1373,10 @@ const firstCar = enrichedVehicles[0] || {
     }
 
     function getNetVehiclePrice() {
+      if (!isSaleMode) return 0;
       const basePrice = parseFloat(inputPrice?.value || '0') || 0;
       const upgExtra = getSelectedRolloutUpgrades().totalExtra;
-      const discount = isSaleMode ? (parseFloat(inputDiscount?.value || '0') || 0) : 0;
+      const discount = parseFloat(inputDiscount?.value || '0') || 0;
       return Math.max(0, basePrice + upgExtra - discount);
     }
 
@@ -1431,12 +1490,14 @@ const firstCar = enrichedVehicles[0] || {
     function applySaleModeUI() {
       const publicSummary = document.getElementById('publicFeeSummaryBlock');
       const saleActiveFees = document.getElementById('saleActiveFeesContainer');
+      const publicZaloBox = document.getElementById('publicRolloutZaloBox');
 
-      if (isSaleMode) {
+      if (isSaleMode && unlockedPricingMap) {
         staffOnlyControls?.classList.remove('hidden');
         staffOnlyResults?.classList.remove('hidden');
         scheduleSection?.classList.remove('hidden');
         rolloutLeadForm?.classList.add('hidden');
+        publicZaloBox?.classList.add('hidden');
         publicSummary?.classList.add('hidden');
         saleActiveFees?.classList.remove('hidden');
         if (btnToggleSaleMode) {
@@ -1448,6 +1509,7 @@ const firstCar = enrichedVehicles[0] || {
         staffOnlyResults?.classList.add('hidden');
         scheduleSection?.classList.add('hidden');
         rolloutLeadForm?.classList.remove('hidden');
+        publicZaloBox?.classList.remove('hidden');
         publicSummary?.classList.remove('hidden');
         saleActiveFees?.classList.add('hidden');
         if (btnToggleSaleMode) {
@@ -1455,9 +1517,7 @@ const firstCar = enrichedVehicles[0] || {
           btnToggleSaleMode.className = 'text-[11px] font-bold text-slate-500 hover:text-blue-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg transition cursor-pointer shrink-0';
         }
       }
-      renderRolloutUpgradeOptions();
-      syncAutoFeeInputs();
-      recalculateAll();
+      loadSelectedCarDefaults();
     }
 
     const inlinePinBox = document.getElementById('inlinePinBox');
@@ -1467,7 +1527,7 @@ const firstCar = enrichedVehicles[0] || {
     const btnConfirmInlinePin = document.getElementById('btnConfirmInlinePin');
     const btnCloseInlinePin = document.getElementById('btnCloseInlinePin');
 
-    function verifyAndUnlockPin() {
+    async function verifyAndUnlockPin() {
       const enteredPin = inputInlineSalePin?.value?.trim() || '';
       const enteredPass = inputInlineSalePass?.value?.trim() || '';
 
@@ -1477,20 +1537,17 @@ const firstCar = enrichedVehicles[0] || {
         return;
       }
 
-      let encoded = '';
-      try {
-        encoded = btoa(enteredPin + '|' + enteredPass);
-      } catch (e) {
-        encoded = '';
-      }
+      const cred = enteredPin + '|' + enteredPass;
+      const decrypted = await decryptSaleVault(cred);
 
-      if (encoded === EXPECTED_TOKEN) {
+      if (decrypted) {
+        unlockedPricingMap = decrypted;
         isSaleMode = true;
         try {
-          sessionStorage.setItem(SALE_SESSION_KEY, EXPECTED_TOKEN);
+          sessionStorage.setItem(SALE_SESSION_KEY, cred);
           if (chkRememberDevice?.checked) {
             isDeviceTrusted = true;
-            localStorage.setItem(SALE_DEVICE_KEY, EXPECTED_TOKEN);
+            localStorage.setItem(SALE_DEVICE_KEY, cred);
           } else {
             localStorage.removeItem(SALE_DEVICE_KEY);
           }
@@ -1509,16 +1566,32 @@ const firstCar = enrichedVehicles[0] || {
       }
     }
 
-    btnToggleSaleMode?.addEventListener('click', (e) => {
+    btnToggleSaleMode?.addEventListener('click', async (e) => {
       e.stopPropagation();
       if (isSaleMode) {
         isSaleMode = false;
         applySaleModeUI();
-      } else if (isDeviceTrusted || localStorage.getItem(SALE_DEVICE_KEY) === EXPECTED_TOKEN) {
+        return;
+      }
+      if (unlockedPricingMap) {
         isSaleMode = true;
-        isDeviceTrusted = true;
         applySaleModeUI();
-      } else if (inlinePinBox) {
+        return;
+      }
+      const savedCred = (() => {
+        try { return localStorage.getItem(SALE_DEVICE_KEY) || sessionStorage.getItem(SALE_SESSION_KEY) || ''; } catch (err) { return ''; }
+      })();
+      if (savedCred) {
+        const decrypted = await decryptSaleVault(savedCred);
+        if (decrypted) {
+          unlockedPricingMap = decrypted;
+          isSaleMode = true;
+          isDeviceTrusted = Boolean(localStorage.getItem(SALE_DEVICE_KEY));
+          applySaleModeUI();
+          return;
+        }
+      }
+      if (inlinePinBox) {
         inlinePinBox.classList.toggle('hidden');
         if (!inlinePinBox.classList.contains('hidden')) {
           setTimeout(() => inputInlineSalePin?.focus(), 40);
@@ -1552,6 +1625,7 @@ const firstCar = enrichedVehicles[0] || {
     btnLockSaleMode?.addEventListener('click', () => {
       isSaleMode = false;
       isDeviceTrusted = false;
+      unlockedPricingMap = null;
       try {
         localStorage.removeItem(SALE_DEVICE_KEY);
         sessionStorage.removeItem(SALE_SESSION_KEY);
@@ -1565,8 +1639,9 @@ const firstCar = enrichedVehicles[0] || {
       const opt = selectModel.options[selectModel.selectedIndex];
       if (!opt) return;
 
-      const rawPrice = Number(opt.getAttribute('data-price') || '0');
-      const rawMinPrice = Number(opt.getAttribute('data-minprice') || rawPrice);
+      const secretCar = isSaleMode && unlockedPricingMap ? unlockedPricingMap[opt.value] : null;
+      const rawPrice = secretCar ? Number(secretCar.price || 0) : 0;
+      const rawMinPrice = secretCar ? Number(secretCar.minPrice || rawPrice) : 0;
       const defaultCsbhDiscount = (rawPrice > 0 && rawMinPrice > 0 && rawPrice > rawMinPrice) ? (rawPrice - rawMinPrice) : 0;
       if (inputPrice) inputPrice.value = String(rawPrice);
       if (inputDiscount) inputDiscount.value = String(defaultCsbhDiscount);
@@ -1616,10 +1691,10 @@ const firstCar = enrichedVehicles[0] || {
         if (isSaleMode && basePrice > 0) {
           cardVehiclePrice.innerText = netVehiclePrice.toLocaleString('vi-VN') + ' đ' + (discount > 0 ? ' (Đã trừ CK)' : ' (Giá tiêu chuẩn)');
         } else {
-          const dpTrieu = basePrice > 0 ? Math.round((basePrice * 0.2) / 1000000) : 0;
-          cardVehiclePrice.innerText = dpTrieu > 0
-            ? '💳 Trả trước chỉ từ: ~' + dpTrieu.toLocaleString('vi-VN') + ' Triệu'
-            : '💳 Trả trước chỉ từ 20% giá xe';
+          const pubDown = Number(opt?.getAttribute('data-down-trieu') || '0') + upgInfo.totalTierShift;
+          cardVehiclePrice.innerText = pubDown > 0
+            ? '💳 Vốn đối ứng từ: ' + pubDown.toLocaleString('vi-VN') + ' Triệu (~20%)'
+            : '💳 Vốn đối ứng từ ~20% cấu hình chuẩn';
         }
       }
 
@@ -1705,7 +1780,8 @@ const firstCar = enrichedVehicles[0] || {
 
       const totalRollout = netVehiclePrice + totalDefaultFees + totalExtraAmount;
 
-      const loanRatio = parseFloat(selectRatio?.value || '0.8') || 0.8;
+      const parsedLoanRatio = parseFloat(selectRatio?.value ?? '0.8');
+      const loanRatio = Number.isNaN(parsedLoanRatio) ? 0.8 : parsedLoanRatio;
       const loanTermMonths = parseInt(selectTerm?.value || '60') || 60;
       const annualRate = (parseFloat(inputRate?.value || '9.5') || 9.5) / 100;
 
@@ -1800,10 +1876,24 @@ const firstCar = enrichedVehicles[0] || {
           elTotalRollout.className = 'text-red-600 text-xs sm:text-sm font-extrabold';
           elTotalRollout.innerText = '🔒 Điền thông tin bên dưới để nhận';
         }
-        const approxDownTrieu = basePrice > 0 ? Math.round((basePrice * (1 - loanRatio)) / 1000000) : 0;
+        const baseDownTrieu = Number(opt?.getAttribute('data-down-trieu') || '0');
+        const effectiveDown20 = baseDownTrieu + upgInfo.totalTierShift;
         if (elDownPayment) {
-          elDownPayment.innerText = approxDownTrieu > 0
-            ? `~${approxDownTrieu.toLocaleString('vi-VN')} Triệu đ (Trả trước ${Math.round((1 - loanRatio) * 100)}%)`
+          if (loanRatio <= 0) {
+            elDownPayment.innerText = '🔒 Nhắn Zalo nhận giá trả thẳng + chiết khấu tốt nhất';
+          } else if (effectiveDown20 > 0) {
+            const downPct = Math.round((1 - loanRatio) * 100);
+            const scaledDown = effectiveDown20 * ((1 - loanRatio) / 0.2);
+            const estRegTrieu = effectiveDown20 * 0.1;
+            const fixedFeesTrieu = (defaultRoadTax + defaultTnds + pdfFees.dkdkFee + pdfFees.plateFee + pdfFees.inspectFee) / 1000000;
+            const rawTotal = scaledDown + estRegTrieu + fixedFeesTrieu;
+            const minTrieu = Math.max(15, Math.floor(rawTotal / 10) * 10);
+            const maxTrieu = Math.max(minTrieu + 30, Math.ceil((rawTotal * 1.07 + 15) / 10) * 10);
+            elDownPayment.innerText = `Khoảng ${minTrieu.toLocaleString('vi-VN')} – ${maxTrieu.toLocaleString('vi-VN')} triệu đồng (Trả trước ${downPct}%)`;
+          } else {
+            elDownPayment.innerText = `Khoảng ${Math.round((1 - loanRatio) * 100)}% giá trị xe + chi phí đăng ký tỉnh`;
+          }
+        } Triệu đ (Trả trước ${Math.round((1 - loanRatio) * 100)}%)`
             : `Trả trước ${Math.round((1 - loanRatio) * 100)}% giá trị xe`;
         }
       }
@@ -2007,7 +2097,7 @@ const firstCar = enrichedVehicles[0] || {
       document.getElementById('scheduleSection')?.scrollIntoView({ behavior: 'smooth' });
     });
 
-    const carParam = urlParams.get('car');
+    const carParam = urlParams.get('car') || urlParams.get('xe');
     if (carParam && selectModel) {
       const exists = Array.from(selectModel.options).some((opt) => opt.value === carParam);
       if (exists) {
@@ -2015,8 +2105,43 @@ const firstCar = enrichedVehicles[0] || {
       }
     }
 
-    loadSelectedCarDefaults();
-    applySaleModeUI();
+    document.getElementById('btnRolloutZaloQuote')?.addEventListener('click', async () => {
+      const opt = selectModel?.options[selectModel.selectedIndex];
+      const carName = opt ? opt.getAttribute('data-name') || 'Xe chuyên dùng' : 'Xe chuyên dùng';
+      const upgs = getSelectedRolloutUpgrades().items.map((x) => x.name);
+      const upgLabel = upgs.length > 0 ? upgs.join(', ') : 'Cấu hình tiêu chuẩn';
+      const parsedR = parseFloat(selectRatio?.value ?? '0.8');
+      const rVal = Number.isNaN(parsedR) ? 0.8 : parsedR;
+      const ratioLabel = rVal <= 0 ? 'trả thẳng 100%' : 'trả trước ' + Math.round((1 - rVal) * 100) + '%';
+      const locName = selectLocation?.options[selectLocation.selectedIndex]?.text || 'TP. Hồ Chí Minh';
+      const msg = 'Chào Mr. Hoàng Vũ, tôi cần nhận bảng chiết tính chi tiết xe ' + carName + ', tùy chọn ' + upgLabel + ', ' + ratioLabel + ', lăn bánh tại ' + locName + '.';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(msg);
+        }
+      } catch (e) {}
+      const fb = document.getElementById('rolloutZaloFeedback');
+      if (fb) {
+        fb.classList.remove('hidden');
+        fb.innerText = '✅ Đã sao chép sẵn cấu hình xe! Đang mở Zalo 0922 77 77 03 — Anh/chị chỉ cần bấm Dán vào ô chat.';
+      }
+      window.open('https://zalo.me/0922777703', '_blank', 'noopener,noreferrer');
+    });
+
+    (async function initSaleVaultSession() {
+      const savedCred = (() => {
+        try { return localStorage.getItem(SALE_DEVICE_KEY) || sessionStorage.getItem(SALE_SESSION_KEY) || ''; } catch (err) { return ''; }
+      })();
+      if (savedCred) {
+        const decrypted = await decryptSaleVault(savedCred);
+        if (decrypted) {
+          unlockedPricingMap = decrypted;
+          isSaleMode = true;
+          isDeviceTrusted = Boolean(localStorage.getItem(SALE_DEVICE_KEY));
+        }
+      }
+      applySaleModeUI();
+    })();
 
     // Xử lý trực tiếp 2 nút [Áp giá tối thiểu] và [Bán đúng giá công bố (CK = 0)]
     function applyCsbhPricingMode(mode: 'min' | 'public') {
@@ -2024,8 +2149,9 @@ const firstCar = enrichedVehicles[0] || {
       const opt = selectModel.options[selectModel.selectedIndex];
       if (!opt) return;
 
-      const publishedPrice = Number(opt.getAttribute('data-price') || inputPrice?.value || '0');
-      const floorPrice = Number(opt.getAttribute('data-minprice') || publishedPrice);
+      const secretCar = isSaleMode && unlockedPricingMap ? unlockedPricingMap[opt.value] : null;
+      const publishedPrice = Number(secretCar?.price || inputPrice?.value || '0');
+      const floorPrice = Number(secretCar?.minPrice || publishedPrice);
 
       if (inputPrice && (!inputPrice.value || Number(inputPrice.value) === 0)) {
         inputPrice.value = String(publishedPrice);

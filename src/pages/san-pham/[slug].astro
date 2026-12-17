@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LocalShowroomFooter from '../../components/LocalShowroomFooter.astro';
 import { allVehicles } from '../../data/vehicles.js';
 import { FINANCIAL_CONFIG } from '../../data/config.js';
 import postsData from '../../data/posts.json';
@@ -42,8 +43,24 @@ const fixedServiceAndPlate = FINANCIAL_CONFIG.serviceAndInspectionFee + FINANCIA
 
 // 1. Tạo cấu trúc Product Schema + AggregateOffer (Chuẩn Google Rich Snippets & Bảo mật giá gốc)
 const basePublicPrice = Number(vehicle.price || 0);
-const lowDownPayment = basePublicPrice > 0 ? Math.round((basePublicPrice * 0.18) / 1000000) * 1000000 : 150000000;
-const highDownPayment = basePublicPrice > 0 ? Math.round((basePublicPrice * 0.25) / 1000000) * 1000000 : 350000000;
+const roundedDownPaymentTrieu = basePublicPrice > 0 ? Math.max(10, Math.floor((basePublicPrice * 0.2) / 10000000) * 10) : 0;
+const lowDownPayment = roundedDownPaymentTrieu > 0 ? roundedDownPaymentTrieu * 1000000 : 150000000;
+const highDownPayment = basePublicPrice > 0 ? Math.max(lowDownPayment + 20000000, Math.round((basePublicPrice * 0.28) / 10000000) * 10000000) : 350000000;
+
+const estRegFee = basePublicPrice * 0.02;
+const estFixedFees = Number(dynamicRoadTax || 0) + Number(dynamicInsuranceTNDS || 0) + Number(fixedServiceAndPlate || 0);
+function buildRoundedCapitalRange(downRatio: number) {
+  if (basePublicPrice <= 0) return { minTrieu: 0, maxTrieu: 0 };
+  const rawMin = (basePublicPrice * downRatio + estRegFee + estFixedFees) / 1000000;
+  const minTrieu = Math.max(15, Math.floor(rawMin / 10) * 10);
+  const maxTrieu = Math.max(minTrieu + 30, Math.ceil((rawMin * 1.07 + 15) / 10) * 10);
+  return { minTrieu, maxTrieu };
+}
+const rolloutRangesByRatio = {
+  '20%': buildRoundedCapitalRange(0.20),
+  '30%': buildRoundedCapitalRange(0.30),
+  '40%': buildRoundedCapitalRange(0.40)
+};
 const fullImages = images.map((img: string) => img.startsWith('http') ? img : `https://chuyendungphucuong.vn${img}`);
 
 const additionalProperties = [
@@ -560,119 +577,120 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           <p>{showrooms.join(' | ')}</p>
         </div>
 
-        <!-- CÔNG CỤ TÍNH GIÁ LĂN BÁNH & THU LEAD BÁO GIÁ CHI TIẾT -->
+        <!-- CÔNG CỤ DỰ TOÁN VỐN LĂN BÁNH 2 TẦNG & PHỄU ZALO (BẢO MẬT ĐƠN GIÁ GỐC) -->
         <div class="bg-gray-50 border border-gray-200 rounded-2xl p-5 shadow-inner space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-200 pb-3">
             <div>
               <h3 class="text-base sm:text-lg font-extrabold text-gray-900">
-                📊 Dự Toán Chi Phí Lăn Bánh &amp; Trả Góp
+                📊 Dự Toán Khoảng Vốn Lăn Bánh Theo Tỉnh
               </h3>
-              <p class="text-xs text-gray-500">Chọn tỷ lệ vay &amp; nhập thông tin để nhận bảng tính gốc + lãi chi tiết</p>
+              <p class="text-xs text-gray-500">Chọn tỷ lệ trả trước &amp; tỉnh đăng ký để ước tính vốn chuẩn bị ban đầu</p>
             </div>
-            <button
-              type="button"
-              onclick="document.getElementById('inlineLeadName')?.focus()"
-              class="text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition shadow-sm cursor-pointer"
-            >
-              🖨️ Yêu Cầu Xuất Báo Giá PDF &rarr;
-            </button>
           </div>
-          
-          <div class="space-y-2.5 text-sm">
-            <div class="flex justify-between items-center border-b border-gray-200/80 pb-2">
-              <span class="text-gray-600">Vốn đối ứng nhận xe:</span>
-              <span id="rolloutDownPaymentText" class="font-extrabold text-red-600 text-base">
-                {Number(vehicle.price || 0) > 0
-                  ? `~${Math.round((Number(vehicle.price) * 0.2) / 1000000).toLocaleString('vi-VN')} Triệu đ`
-                  : 'Chỉ từ 20% giá trị xe'}
-              </span>
-            </div>
-            <div class="flex justify-between items-center border-b border-gray-200/80 pb-2">
-              <span class="text-gray-600">Giá xuất xưởng &amp; Chiết khấu tháng này:</span>
-              <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-md border border-amber-300">
-                🔒 Nhận qua Zalo / Email
-              </span>
-            </div>
-            <div class="flex justify-between items-center border-b border-gray-200/80 pb-2">
-              <span class="text-gray-600">Phí sử dụng đường bộ (1 năm):</span>
-              <span class="font-semibold text-gray-800">{Number(dynamicRoadTax).toLocaleString('vi-VN')} đ</span>
-            </div>
-            <div class="flex justify-between items-center border-b border-gray-200/80 pb-2">
-              <span class="text-gray-600">
-                {metrics.isBus ? `Bảo hiểm TNDS (${metrics.seats} chỗ):` : `BH TNDS Chuyên dùng (${(metrics.payloadKg/1000).toFixed(1)}T + ${metrics.seats} ghế):` }
-              </span>
-              <span class="font-semibold text-blue-700">{Number(dynamicInsuranceTNDS).toLocaleString('vi-VN')} đ</span>
-            </div>
-            <div class="flex justify-between items-center border-b border-gray-200/80 pb-2">
-              <span class="text-gray-600">Đăng kiểm, Biển số &amp; Dịch vụ trọn gói:</span>
-              <span class="font-semibold text-gray-800">{Number(fixedServiceAndPlate).toLocaleString('vi-VN')} đ</span>
-            </div>
 
-            <!-- Tuỳ chọn cấu hình vay của khách -->
-            <div class="pt-2 space-y-3">
-              <h4 class="font-bold text-gray-900 text-xs uppercase tracking-wider text-blue-900">1. Chọn phương án vay dự kiến của quý khách:</h4>
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-gray-600 mb-1">Mức vay ngân hàng:</label>
-                  <select id="selectLoanRatio" aria-label="Mức vay ngân hàng" class="w-full p-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-gray-900 outline-none focus:border-blue-600">
-                    <option value="Vay 80% (Trả trước 20%)" selected>Vay 80% (Trả trước 20%)</option>
-                    <option value="Vay 85% (Trả trước 15%)">Vay 85% (Trả trước 15%)</option>
-                    <option value="Vay 75% (Trả trước 25%)">Vay 75% (Trả trước 25%)</option>
-                    <option value="Vay 70% (Trả trước 30%)">Vay 70% (Trả trước 30%)</option>
-                    <option value="Vay 60% (Trả trước 40%)">Vay 60% (Trả trước 40%)</option>
-                    <option value="Vay 50% (Trả trước 50%)">Vay 50% (Trả trước 50%)</option>
-                    <option value="Mua trả thẳng 100% tiền mặt">Trả thẳng 100% (Nhận chiết khấu)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-600 mb-1">Thời hạn trả góp:</label>
-                  <select id="selectLoanTerm" aria-label="Thời hạn trả góp" class="w-full p-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-gray-900 outline-none focus:border-blue-600">
-                    <option value="3 Năm (36 tháng)">3 Năm (36 tháng)</option>
-                    <option value="4 Năm (48 tháng)">4 Năm (48 tháng)</option>
-                    <option value="5 Năm (60 tháng)" selected>5 Năm (60 tháng)</option>
-                    <option value="6 Năm (72 tháng)">6 Năm (72 tháng)</option>
-                    <option value="7 Năm (84 tháng)">7 Năm (84 tháng)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <!-- Form Mở khóa Bảng báo giá chi tiết & Lịch trả góp -->
-            <form id="inlineRolloutLeadForm" class="bg-white p-4 rounded-xl border-2 border-blue-600/80 shadow-md space-y-3 mt-3">
-              <input type="hidden" name="access_key" value="3f9f6577-6ee2-4393-9651-7dbe59109431" />
-              <input type="hidden" name="subject" value={`Yêu cầu báo giá & lịch trả góp xe: ${vehicle.name}`} />
-              <input type="hidden" name="message" id="inlineHiddenMessage" value={`Cần gửi Bảng Báo Giá Chi Tiết & Lịch Trả Góp mẫu xe ${vehicle.name} (Vay 80% - 5 Năm)`} />
-
-              <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
-                <span class="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">Bước 2</span>
-                <span class="text-xs font-extrabold text-slate-900">Nhập thông tin nhận Bảng Giá Chính Xác &amp; Lịch Trả Góp:</span>
+          <div class="space-y-3.5 text-sm">
+            <!-- TẦNG 1: CÔNG KHAI KHOẢNG VỐN CHUẨN BỊ THEO TỈNH -->
+            <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-black uppercase tracking-wider text-blue-900">Tầng 1 • Ước tính khoảng vốn chuẩn bị</span>
+                <span class="text-[10px] font-bold bg-white text-blue-800 border border-blue-200 px-2 py-0.5 rounded-full">Đã gồm thuế &amp; đăng kiểm</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Họ và tên quý khách / Đơn vị *</label>
-                  <input type="text" id="inlineLeadName" name="name" required placeholder="Nhập họ tên..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-600" />
+                  <label for="selectDownRatioTier" class="block text-[11px] font-bold text-slate-700 mb-1">1. Tỷ lệ vốn trả trước:</label>
+                  <select id="selectDownRatioTier" class="w-full p-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-slate-900 outline-none focus:border-blue-600 cursor-pointer">
+                    <option value="20%" selected>Trả trước 20% (Vay 80%)</option>
+                    <option value="30%">Trả trước 30% (Vay 70%)</option>
+                    <option value="40%">Trả trước 40% (Vay 60%)</option>
+                  </select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Số điện thoại / Zalo nhận báo giá *</label>
-                  <input type="tel" name="phone" required placeholder="Nhập SĐT Zalo..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-600" />
+                  <label for="selectRolloutProvince" class="block text-[11px] font-bold text-slate-700 mb-1">2. Tỉnh / Thành phố lăn bánh:</label>
+                  <select id="selectRolloutProvince" class="w-full p-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm bg-white font-bold text-slate-900 outline-none focus:border-blue-600 cursor-pointer">
+                    <option value="TP. Hồ Chí Minh" data-delta="0" selected>TP. Hồ Chí Minh</option>
+                    <option value="Long An" data-delta="0">Long An</option>
+                    <option value="Tiền Giang" data-delta="0">Tiền Giang</option>
+                    <option value="An Giang" data-delta="5">An Giang</option>
+                    <option value="Bình Dương" data-delta="0">Bình Dương</option>
+                    <option value="Đồng Nai" data-delta="0">Đồng Nai</option>
+                    <option value="Tây Ninh" data-delta="0">Tây Ninh</option>
+                    <option value="Cần Thơ" data-delta="5">Cần Thơ</option>
+                    <option value="Vĩnh Long" data-delta="5">Vĩnh Long</option>
+                    <option value="Tỉnh / Thành phố khác" data-delta="10">Tỉnh / Thành phố khác</option>
+                  </select>
                 </div>
               </div>
 
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Địa chỉ Email nhận file Báo Giá PDF *</label>
-                <input type="email" name="email" required placeholder="Nhập email (VD: tenban@gmail.com)..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-600" />
+              <div class="bg-white border border-blue-200 rounded-xl p-3 space-y-1">
+                <span class="block text-[11px] font-bold text-slate-600 uppercase tracking-wide">Vốn chuẩn bị lăn bánh dự kiến:</span>
+                <p id="rolloutCapitalRangeText" class="text-base sm:text-lg font-black text-red-600 leading-snug">
+                  {rolloutRangesByRatio['20%'].minTrieu > 0
+                    ? `Khoảng ${rolloutRangesByRatio['20%'].minTrieu.toLocaleString('vi-VN')} – ${rolloutRangesByRatio['20%'].maxTrieu.toLocaleString('vi-VN')} triệu đồng`
+                    : 'Khoảng 20% giá trị xe + chi phí đăng ký tỉnh'}
+                </p>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                  Đã ước tính lệ phí trước bạ (2%), bảo hiểm TNDS, phí đường bộ, đăng kiểm &amp; định vị phù hiệu. Chọn tùy chọn nâng cấp bên phải để cập nhật khoảng vốn.
+                </p>
+              </div>
+            </div>
+
+            <!-- TẦNG 2: KHÓA BẢNG CHIẾT TÍNH CHI TIẾT & CHỐT CHUYỂN ĐỔI QUA ZALO -->
+            <div class="bg-slate-900 text-white rounded-xl p-4 border border-slate-700 space-y-3 shadow-sm">
+              <div class="space-y-1">
+                <span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                  Tầng 2 • Khóa Bảng Giá Xuất Xưởng
+                </span>
+                <p class="text-xs sm:text-sm font-extrabold text-white leading-snug">
+                  Nhận bảng chiết tính từng hạng mục &amp; Lịch trả góp chi tiết qua Zalo
+                </p>
+                <p class="text-[11px] text-slate-300">
+                  Hệ thống tự sao chép sẵn tên xe, tùy chọn nâng cấp và tỉnh lăn bánh để gửi trực tiếp cho Mr. Hoàng Vũ.
+                </p>
               </div>
 
-              <button type="button" id="btnSubmitInlineRollout" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-md cursor-pointer flex items-center justify-center gap-1.5">
-                📩 Nhận Bảng Báo Giá Chi Tiết &amp; Lịch Trả Góp Ngay
-              </button>
-              <p class="text-[11px] text-center text-slate-500">
-                🔒 Cam kết bảo mật thông tin • Chuyên viên Phú Cường gửi bảng tính sau 3 phút.
-              </p>
+              <div class="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  id="btnZaloDetailQuote"
+                  data-track="zalo-lead"
+                  class="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-md cursor-pointer flex items-center justify-center gap-2"
+                >
+                  💬 Nhận bảng chiết tính từng hạng mục &amp; Lịch trả góp qua Zalo
+                </button>
+                <a
+                  href="tel:0922777703"
+                  data-track="call-lead"
+                  class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-center text-xs transition flex items-center justify-center gap-1.5"
+                >
+                  📞 Gọi tư vấn kỹ thuật: 0922 77 77 03
+                </a>
+              </div>
+
+              <p id="zaloCopyFeedback" class="hidden text-[11px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/70 rounded-lg px-3 py-2 leading-relaxed"></p>
+            </div>
+
+            <!-- Form nhận file PDF dự phòng qua Email / SĐT -->
+            <form id="inlineRolloutLeadForm" class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+              <input type="hidden" name="access_key" value="3f9f6577-6ee2-4393-9651-7dbe59109431" />
+              <input type="hidden" name="subject" value={`Yêu cầu báo giá & lịch trả góp xe: ${vehicle.name}`} />
+              <input type="hidden" name="message" id="inlineHiddenMessage" value={`Cần gửi Bảng Báo Giá Chi Tiết & Lịch Trả Góp mẫu xe ${vehicle.name}`} />
+
+              <p class="text-[11px] font-extrabold text-slate-700">Hoặc để lại SĐT / Email nhận file Báo Giá PDF xuất xưởng:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="inlineLeadName" name="name" required placeholder="Họ tên / Đơn vị *" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs outline-none focus:border-blue-600" />
+                <input type="tel" name="phone" required placeholder="SĐT Zalo nhận báo giá *" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs outline-none focus:border-blue-600" />
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="email" name="email" required placeholder="Email nhận file PDF *" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs outline-none focus:border-blue-600" />
+                <button type="button" id="btnSubmitInlineRollout" class="shrink-0 bg-slate-800 hover:bg-slate-950 text-white font-extrabold py-2 px-4 rounded-lg text-xs transition cursor-pointer">
+                  📩 Gửi yêu cầu
+                </button>
+              </div>
             </form>
           </div>
-        </div></div>
+        </div>
+      </div>
 
       <!-- Cột Thông tin & Báo giá -->
       <div class="lg:col-span-6 flex flex-col justify-between">
@@ -682,26 +700,26 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           
           <div class="bg-gradient-to-br from-blue-50 via-white to-blue-50/70 text-slate-900 p-5 rounded-2xl mb-6 border-2 border-blue-200 shadow-sm space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/80 pb-2.5">
-              <span class="text-xs font-extrabold text-blue-900 uppercase tracking-wider">💳 Vốn đối ứng nhận xe:</span>
-              <span class="text-[11px] font-bold text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full">Hỗ trợ vay 80% – Lãi suất ưu đãi</span>
+              <span class="text-xs font-extrabold text-blue-900 uppercase tracking-wider">💳 Vốn đối ứng từ (~20%):</span>
+              <span class="text-[11px] font-bold text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full">Hỗ trợ vay 65% – 85%</span>
             </div>
 
-            {Number(vehicle.price || 0) > 0 ? (
+            {roundedDownPaymentTrieu > 0 ? (
               <div>
                 <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
-                  Trả trước chỉ từ: ~{Math.round((Number(vehicle.price) * 0.2) / 1000000).toLocaleString('vi-VN')} Triệu đồng
+                  Từ {roundedDownPaymentTrieu.toLocaleString('vi-VN')} Triệu đồng
                 </p>
-                <p class="text-xs text-slate-600 mt-1">
-                  (Giá xuất xưởng chính xác &amp; chương trình chiết khấu được gửi riêng qua Zalo / Email theo cấu hình thực tế)
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Mức vốn dự kiến áp dụng cho cấu hình tiêu chuẩn tại xưởng Bình Chánh. Chi phí thực tế thay đổi tùy chọn vật liệu bồn (SS400 / Inox 304), cơ cấu chuyên dùng và hồ sơ lăn bánh từng tỉnh.
                 </p>
               </div>
             ) : (
               <div>
-                <p class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
-                  Trả trước chỉ từ 20% giá trị xe
+                <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
+                  Từ ~20% cấu hình tiêu chuẩn
                 </p>
-                <p class="text-xs text-slate-600 mt-1">
-                  (Hỗ trợ vay ngân hàng 75% – 85%, thủ tục nhanh gọn, giao xe tận nơi toàn quốc)
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Mức vốn dự kiến áp dụng cho cấu hình tiêu chuẩn tại xưởng Bình Chánh. Chi phí thực tế thay đổi tùy chọn vật liệu bồn (SS400 / Inox 304), cơ cấu chuyên dùng và hồ sơ lăn bánh từng tỉnh.
                 </p>
               </div>
             )}
@@ -743,7 +761,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                       class="chk-upgrade-opt mt-0.5 w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
                       data-idx={idx}
                       data-name={opt.name}
-                      data-extra={Number(opt.extraPrice || 0)}
+                      data-tier-shift={Math.max(0, Math.round((Number(opt.extraPrice || 0) * 0.2) / 10000000) * 10)}
                       data-specs={JSON.stringify(opt.specChanges || {})}
                     />
                     <div class="flex-1 min-w-0">
@@ -805,17 +823,13 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
         <!-- Cụm nút Hành động Chốt Đơn -->
         <div class="space-y-3 pt-4 border-t border-gray-100">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <a 
+            <a data-track="call-lead" 
               href="tel:0922777703" 
               class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3.5 px-4 rounded-xl text-center transition flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 text-sm"
             >
               📞 Gọi Ngay: 0922 77 77 03
             </a>
-            <a 
-              href="https://zalo.me/0922777703" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 px-4 rounded-xl text-center transition flex items-center justify-center gap-2 shadow-md text-sm"
+            <a data-track="zalo-lead" href="https://zalo.me/0922777703" target="_blank" rel="noopener noreferrer" class="btn-zalo-autocopy w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3.5 px-4 rounded-xl text-center transition flex items-center justify-center gap-2 shadow-md text-sm"
             >
               💬 Chat Zalo Nhận Báo Giá
             </a>
@@ -1050,7 +1064,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                 </div>
                 <div class="px-3.5 pb-3.5 pt-2 border-t border-gray-100 flex items-center justify-between">
                   <span class="text-xs font-extrabold text-red-600">
-                    {rel.price && Number(rel.price) > 0 ? `Trả trước ~${Math.round((Number(rel.price) * 0.2) / 1000000).toLocaleString("vi-VN")} Triệu` : "Trả trước từ 20%"}
+                    {rel.price && Number(rel.price) > 0 ? `Vốn từ ${Math.max(10, Math.floor((Number(rel.price) * 0.2) / 10000000) * 10).toLocaleString("vi-VN")} Triệu` : "Vốn từ ~20%"}
                   </span>
                   <span class="text-[11px] font-bold text-blue-600 group-hover:translate-x-0.5 transition">
                     So sánh &rarr;
@@ -1241,7 +1255,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           <p class="text-slate-700 font-medium">
             <strong class="text-blue-900">Cam kết từ xưởng Phú Cường:</strong> Khách hàng được trực tiếp kiểm tra độ dày vật liệu, nghiệm thu thử tải hệ thống thủy lực tại xưởng Bình Chánh trước khi xuất hóa đơn và đăng kiểm.
           </p>
-          <a href="tel:0922777703" class="shrink-0 font-extrabold text-red-600 hover:text-red-700 whitespace-nowrap">
+          <a data-track="call-lead" href="tel:0922777703" class="shrink-0 font-extrabold text-red-600 hover:text-red-700 whitespace-nowrap">
             Tư vấn cấu hình &amp; báo giá: 0922 77 77 03 &rarr;
           </a>
         </div>
@@ -1424,10 +1438,11 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
         });
       })();
     </script>
-  
+    <LocalShowroomFooter contextTitle={vehicle.name} />
   </main>
 
-  <script is:inline define:vars={{ rawImages: images, basePrice: vehicle.price || 0, roadTax: dynamicRoadTax, insurance: dynamicInsuranceTNDS, otherFixed: fixedServiceAndPlate, defaultInterestRate: (Number(FINANCIAL_CONFIG.defaultAnnualInterestRate || 0.095) <= 1 ? Math.round(Number(FINANCIAL_CONFIG.defaultAnnualInterestRate || 0.095) * 10000) / 100 : Number(FINANCIAL_CONFIG.defaultAnnualInterestRate || 9.5)) }}>
+  <script is:inline define:vars={{ rawImages: images, rolloutRangesByRatio, baseDownTrieu: roundedDownPaymentTrieu, carDisplayName: vehicle.name }}>
+    window.__productZaloHandlerActive = true;
     let currentImgIdx = 0;
     const imagesList = Array.isArray(rawImages) ? rawImages : [];
 
@@ -1449,14 +1464,8 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
       });
     }
 
-    document.getElementById('btnPrevImg')?.addEventListener('click', () => {
-      updateMainImage(currentImgIdx - 1);
-    });
-
-    document.getElementById('btnNextImg')?.addEventListener('click', () => {
-      updateMainImage(currentImgIdx + 1);
-    });
-
+    document.getElementById('btnPrevImg')?.addEventListener('click', () => updateMainImage(currentImgIdx - 1));
+    document.getElementById('btnNextImg')?.addEventListener('click', () => updateMainImage(currentImgIdx + 1));
     document.querySelectorAll('.thumb-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const idx = parseInt(e.currentTarget.getAttribute('data-index') || '0');
@@ -1464,42 +1473,83 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
       });
     });
 
-    function calculateRollout() {
-      const fixedFees = roadTax + insurance + otherFixed;
-      const regFee = basePrice * 0.02;
-      const total = basePrice + regFee + fixedFees;
-
-      const elReg = document.getElementById('lblRegistration');
-      const elTotal = document.getElementById('lblTotalRollout');
-      const elRatio = document.getElementById('selectLoanRatio');
-      const elTerm = document.getElementById('selectLoanTerm');
-
-      if (elReg) elReg.innerText = regFee.toLocaleString('vi-VN') + ' đ';
-      if (elTotal) elTotal.innerText = total.toLocaleString('vi-VN') + ' đ';
-
-      const ratio = elRatio ? parseFloat(elRatio.value) : 0.75;
-      const months = elTerm ? parseInt(elTerm.value) : 60;
-
-      const loanAmount = Math.round(basePrice * ratio);
-      const downPayment = total - loanAmount;
-
-      const monthlyInterestRate = (Number(defaultInterestRate || 9.5) / 100) / 12;
-      const monthlyPrincipal = loanAmount / months;
-      const monthlyInterest = loanAmount * monthlyInterestRate;
-      const monthlyPayment = monthlyPrincipal + monthlyInterest;
-
-      const elDown = document.getElementById('lblDownPayment');
-      const elLoan = document.getElementById('lblLoanAmount');
-      const elMonthly = document.getElementById('lblMonthlyPayment');
-
-      if (elDown) elDown.innerText = downPayment.toLocaleString('vi-VN') + ' đ';
-      if (elLoan) elLoan.innerText = loanAmount.toLocaleString('vi-VN') + ' đ';
-      if (elMonthly) elMonthly.innerText = Math.round(monthlyPayment).toLocaleString('vi-VN') + ' đ / tháng';
+    function getUpgradeTierShift() {
+      let shift = 0;
+      document.querySelectorAll('.chk-upgrade-opt').forEach((chk) => {
+        if (chk.checked) shift += Number(chk.getAttribute('data-tier-shift') || 0);
+      });
+      return shift;
     }
 
-    document.getElementById('selectLoanRatio')?.addEventListener('change', calculateRollout);
-    document.getElementById('selectLoanTerm')?.addEventListener('change', calculateRollout);
-    calculateRollout();
+    function updateTwoTierEstimator() {
+      const ratioSel = document.getElementById('selectDownRatioTier');
+      const provSel = document.getElementById('selectRolloutProvince');
+      const rangeTextEl = document.getElementById('rolloutCapitalRangeText');
+      if (!rangeTextEl) return;
+
+      const ratioKey = ratioSel ? ratioSel.value : '20%';
+      const baseRange = (rolloutRangesByRatio && rolloutRangesByRatio[ratioKey]) || { minTrieu: 0, maxTrieu: 0 };
+      const provOpt = provSel ? provSel.options[provSel.selectedIndex] : null;
+      const provDelta = provOpt ? Number(provOpt.getAttribute('data-delta') || 0) : 0;
+      const upgShift = getUpgradeTierShift();
+
+      if (baseRange.minTrieu > 0) {
+        const finalMin = baseRange.minTrieu + provDelta + upgShift;
+        const finalMax = baseRange.maxTrieu + provDelta + upgShift;
+        rangeTextEl.innerText = 'Khoảng ' + finalMin.toLocaleString('vi-VN') + ' – ' + finalMax.toLocaleString('vi-VN') + ' triệu đồng';
+      } else {
+        rangeTextEl.innerText = 'Khoảng ' + ratioKey + ' giá trị xe + chi phí đăng ký tỉnh';
+      }
+    }
+
+    function buildZaloLeadMessage() {
+      const ratioSel = document.getElementById('selectDownRatioTier');
+      const provSel = document.getElementById('selectRolloutProvince');
+      const ratioVal = ratioSel ? ratioSel.value : '20%';
+      const provVal = provSel ? provSel.value : 'TP. Hồ Chí Minh';
+      const upgs = [];
+      document.querySelectorAll('.chk-upgrade-opt').forEach((chk) => {
+        if (chk.checked) {
+          const n = (chk.getAttribute('data-name') || '').trim();
+          if (n) upgs.push(n);
+        }
+      });
+      const upgLabel = upgs.length > 0 ? upgs.join(', ') : 'Cấu hình tiêu chuẩn';
+      return 'Chào Mr. Hoàng Vũ, tôi cần nhận bảng chiết tính chi tiết xe ' + carDisplayName + ', tùy chọn ' + upgLabel + ', trả trước ' + ratioVal + ', lăn bánh tại ' + provVal + '.';
+    }
+
+    async function copyAndOpenZalo(feedbackEl) {
+      const msg = buildZaloLeadMessage();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(msg);
+        }
+      } catch (e) {}
+      if (feedbackEl) {
+        feedbackEl.classList.remove('hidden');
+        feedbackEl.innerText = '✅ Đã sao chép sẵn cấu hình xe! Đang mở Zalo 0922 77 77 03 — Anh/chị chỉ cần bấm Dán vào khung chat.';
+      }
+      window.open('https://zalo.me/0922777703', '_blank', 'noopener,noreferrer');
+    }
+
+    document.getElementById('selectDownRatioTier')?.addEventListener('change', () => {
+      updateTwoTierEstimator();
+      if (typeof updateInlineMessageField === 'function') updateInlineMessageField();
+    });
+    document.getElementById('selectRolloutProvince')?.addEventListener('change', () => {
+      updateTwoTierEstimator();
+      if (typeof updateInlineMessageField === 'function') updateInlineMessageField();
+    });
+    document.getElementById('btnZaloDetailQuote')?.addEventListener('click', () => {
+      copyAndOpenZalo(document.getElementById('zaloCopyFeedback'));
+    });
+    document.querySelectorAll('.btn-zalo-autocopy').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        copyAndOpenZalo(document.getElementById('zaloCopyFeedback'));
+      });
+    });
+    updateTwoTierEstimator();
 
     // Điều khiển Popup Báo Giá Nhanh & Form Dự Toán Lăn Bánh
     const quickModal = document.getElementById('quickQuoteModal');
@@ -1514,21 +1564,11 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
     });
 
     // Tự động cập nhật nội dung trường message ẩn khi khách đổi Tỷ lệ vay / Thời hạn vay
-    const selectRatioEl = document.getElementById('selectLoanRatio');
-    const selectTermEl = document.getElementById('selectLoanTerm');
     const inlineMsgInput = document.getElementById('inlineHiddenMessage');
-    const pageCarTitle = document.querySelector('h1')?.innerText?.trim() || 'Xe chuyên dùng';
-
     function updateInlineMessageField() {
       if (!inlineMsgInput) return;
-      const ratioTxt = selectRatioEl ? (selectRatioEl.options[selectRatioEl.selectedIndex]?.text || selectRatioEl.value) : 'Vay 80%';
-      const termTxt = selectTermEl ? (selectTermEl.options[selectTermEl.selectedIndex]?.text || selectTermEl.value) : '5 Năm';
-      const upgList = typeof getSelectedUpgradeSummary === "function" ? getSelectedUpgradeSummary() : [];
-      const upgSuffix = upgList.length > 0 ? ` | Nâng cấp chọn: ${upgList.join(", ")}` : "";
-      inlineMsgInput.value = `Yêu cầu gửi Bảng Báo Giá Chi Tiết & Lịch Trả Góp mẫu xe: ${pageCarTitle}${upgSuffix} | Phương án chọn: ${ratioTxt} - Thời hạn: ${termTxt}`;
+      inlineMsgInput.value = buildZaloLeadMessage();
     }
-    selectRatioEl?.addEventListener('change', updateInlineMessageField);
-    selectTermEl?.addEventListener('change', updateInlineMessageField);
     updateInlineMessageField();
 
     // 1. Xử lý gửi Form Dự Toán Lăn Bánh (#inlineRolloutLeadForm) - Y hệt 100% cơ chế của quickQuoteForm
@@ -1571,12 +1611,12 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
     }
 
     function applyUpgradeSelection() {
-      let totalExtra = 0;
+      let totalTierShift = 0;
       const mergedSpecs = {};
       const selectedUpgradeNames = [];
       document.querySelectorAll('.chk-upgrade-opt').forEach((chk) => {
         if (chk.checked) {
-          totalExtra += Number(chk.getAttribute('data-extra') || 0);
+          totalTierShift += Number(chk.getAttribute('data-tier-shift') || 0);
           const uName = (chk.getAttribute('data-name') || '').trim();
           if (uName) selectedUpgradeNames.push(uName);
           try {
@@ -1586,15 +1626,12 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
         }
       });
 
-      // 1. Cập nhật mức trả trước 20% (Ẩn giá gốc & giá nâng cấp)
-      const effectivePrice = Number(basePrice || 0) + totalExtra;
-      if (effectivePrice > 0) {
-        const dpTrieu = Math.round((effectivePrice * 0.2) / 1000000).toLocaleString('vi-VN');
+      if (Number(baseDownTrieu || 0) > 0) {
+        const dpTrieu = (Number(baseDownTrieu) + totalTierShift).toLocaleString('vi-VN');
         const heroDp = document.getElementById('heroDownPaymentText');
-        const rolloutDp = document.getElementById('rolloutDownPaymentText');
-        if (heroDp) heroDp.innerText = 'Trả trước chỉ từ: ~' + dpTrieu + ' Triệu đồng';
-        if (rolloutDp) rolloutDp.innerText = '~' + dpTrieu + ' Triệu đ';
+        if (heroDp) heroDp.innerText = 'Từ ' + dpTrieu + ' Triệu đồng';
       }
+      updateTwoTierEstimator();
 
       // Hàm so khớp CHÍNH XÁC tên thông số (chỉ bỏ khoảng trắng thừa, dấu : ở cuối và không phân biệt hoa/thường)
       const normExact = (s) => String(s || '').trim().replace(/:+$/, '').replace(/\s+/g, ' ').toLowerCase();
