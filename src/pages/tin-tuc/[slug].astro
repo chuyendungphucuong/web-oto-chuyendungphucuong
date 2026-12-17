@@ -126,6 +126,9 @@ const newsBreadcrumbSchema = {
     }
   ]
 };
+const rawPlainText = `${post?.summary || ''} ${post?.content || ''}`.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const readingMinutes = Math.max(1, Math.ceil((rawPlainText ? rawPlainText.split(' ').length : 0) / 200));
+
 ---
 
 <BaseLayout title={`${post.title} | Kiến thức Ô Tô Chuyên Dùng Phú Cường`} description={post.excerpt || post.summary || post.title} image={post.image}>
@@ -147,7 +150,7 @@ const newsBreadcrumbSchema = {
           <div class="flex flex-wrap items-center gap-4 text-xs text-gray-500 border-b pb-4">
             <span>📅 {displayDate}</span>
             <span>✍️ {post.author}</span>
-            {post.views && <span>👁️ {post.views}</span>}
+            <span>⏱️ {readingMinutes} phút đọc</span>
           </div>
         </div>
 
