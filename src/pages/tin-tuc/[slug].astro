@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LocalShowroomFooter from '../../components/LocalShowroomFooter.astro';
 import postsData from '../../data/posts.json';
 
 export function getStaticPaths() {
@@ -372,5 +373,6 @@ const readingMinutes = Math.max(1, Math.ceil((rawPlainText ? rawPlainText.split(
       document.addEventListener("astro:page-load", initInlineYouTubeEmbeds);
     </script>
     <!-- === END INLINE YOUTUBE AUTO-EMBED === -->
+    <LocalShowroomFooter contextTitle={post.title} />
   </main>
 </BaseLayout>

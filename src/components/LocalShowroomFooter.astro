@@ -1,0 +1,63 @@
+---
+interface Props {
+  contextTitle?: string;
+}
+const { contextTitle = '' } = Astro.props;
+---
+
+<section class="mt-10 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl border border-blue-800/80 p-5 sm:p-7 shadow-md space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+    <div>
+      <span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">
+        Hệ Thống Xưởng Đóng Thùng &amp; Phân Phối Chính Hãng
+      </span>
+      <h2 class="text-base sm:text-xl font-extrabold mt-1 text-white">
+        Ô Tô Chuyên Dùng Phú Cường — Tư Vấn Kỹ Thuật &amp; Báo Giá Xuất Xưởng
+      </h2>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-blue-100 leading-relaxed">
+    <div class="bg-white/5 border border-white/10 rounded-xl p-4 space-y-2">
+      <p>
+        <strong class="text-white">🏭 Showroom &amp; Xưởng đóng thùng trực tiếp:</strong><br />
+        2466 Lê Khả Phiêu, Huyện Bình Chánh, TP. Hồ Chí Minh.
+      </p>
+      <p>
+        <strong class="text-white">🚚 Hệ thống chi nhánh &amp; Hỗ trợ giao xe, bảo hành tận nơi:</strong><br />
+        Tiền Giang, An Giang, Long An, Bình Dương, Đồng Nai, Tây Ninh và toàn khu vực miền Tây – Đông Nam Bộ.
+      </p>
+    </div>
+
+    <div class="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col justify-between space-y-3">
+      <div class="space-y-1">
+        <p class="text-white font-extrabold text-sm sm:text-base">
+          Phụ trách tư vấn kỹ thuật &amp; Báo giá xưởng: Mr. Hoàng Vũ
+        </p>
+        <p class="text-blue-200 text-xs">
+          Hỗ trợ thiết kế hồ sơ đăng kiểm chuẩn QCVN 09:2024/BGTVT &amp; Thông tư 30/2024/TT-BGTVT, vay ngân hàng 65% – 85% (vốn đối ứng từ ~20%).
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <a
+          href="https://zalo.me/0922777703"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-track="zalo-lead"
+          data-zalo-context={contextTitle}
+          class="btn-zalo-autocopy bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-2.5 px-3.5 rounded-xl text-center text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+        >
+          💬 Chat Zalo: 0922 77 77 03
+        </a>
+        <a
+          href="tel:0922777703"
+          data-track="call-lead"
+          class="bg-red-600 hover:bg-red-700 text-white font-extrabold py-2.5 px-3.5 rounded-xl text-center text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+        >
+          📞 Gọi Ngay: 0922 77 77 03
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

@@ -204,7 +204,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
 
       <!-- Cụm nút bên phải: Hotline, Zalo & Nút mở Menu Di Động -->
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-        <a 
+        <a data-track="zalo-lead" 
           href="https://zalo.me/0922777703" 
           target="_blank" 
           rel="noopener noreferrer"
@@ -212,7 +212,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
         >
           💬 <span>Zalo</span>
         </a>
-        <a 
+        <a data-track="call-lead" 
           href="tel:0922777703" 
           class="bg-red-600 hover:bg-red-700 text-white font-extrabold  sm:  rounded-xl text-xs sm:text-[13px] xl:text-[13px] xl:text-sm transition shadow-md flex items-center gap-1.5 whitespace-nowrap shrink-0 whitespace-nowrap shrink-0 px-4 py-2 text-xs xl:text-sm font-extrabold tracking-tight"
         >
@@ -290,7 +290,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
       </div>
       <div>
         <p class="text-white font-bold mb-3">Tổng đài liên hệ 24/7</p>
-        <p class="mb-2">Hotline / Zalo: <a href="tel:0922777703" class="text-white font-extrabold hover:text-red-400">0922 77 77 03 (Mr. Hoàng Vũ)</a></p>
+        <p class="mb-2">Hotline / Zalo: <a data-track="call-lead" href="tel:0922777703" class="text-white font-extrabold hover:text-red-400">0922 77 77 03 (Mr. Hoàng Vũ)</a></p>
         <p class="mb-3">Email: <a href="mailto:chuyendungphucuong@gmail.com" class="text-white hover:underline">chuyendungphucuong@gmail.com</a></p>
         <a href="/tinh-lan-banh" class="inline-block bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold px-4 py-2 rounded-lg transition">
           🧮 Công Cụ Tính Giá Lăn Bánh & Xuất PDF
@@ -309,7 +309,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
       <span>🧮</span>
       <span>Tính Lăn Bánh</span>
     </a>
-    <a
+    <a data-track="zalo-lead"
       href="https://zalo.me/0922777703"
       target="_blank"
       rel="noopener noreferrer"
@@ -319,7 +319,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
       <span class="bg-white text-blue-600 font-black px-1.5 py-0.5 rounded text-[10px]">Zalo</span>
       <span>Chat Báo Giá</span>
     </a>
-    <a
+    <a data-track="call-lead"
       href="tel:0922777703"
       title="Gọi Hotline 0922 77 77 03"
       class="hotline-pulse bg-red-600 hover:bg-red-700 text-white font-extrabold px-4 py-3 rounded-full shadow-xl flex items-center gap-2 text-xs transition"
@@ -338,7 +338,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
       <span class="text-sm">🧮</span>
       <span>Tính Giá</span>
     </a>
-    <a
+    <a data-track="zalo-lead"
       href="https://zalo.me/0922777703"
       target="_blank"
       rel="noopener noreferrer"
@@ -347,7 +347,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
       <span class="text-sm">💬</span>
       <span>Chat Zalo</span>
     </a>
-    <a
+    <a data-track="call-lead"
       href="tel:0922777703"
       class="bg-red-600 active:bg-red-700 text-white font-extrabold py-2.5 rounded-xl flex flex-col items-center justify-center text-[11px]"
     >
@@ -385,6 +385,26 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
         }
       });
     });
+  </script>
+
+  <script is:inline>
+    (function () {
+      if (window.__gtmLeadTrackingInit) return;
+      window.__gtmLeadTrackingInit = true;
+      document.addEventListener('click', function (e) {
+        const el = e.target && e.target.closest ? e.target.closest('[data-track]') : null;
+        if (!el) return;
+        const trackEvent = el.getAttribute('data-track');
+        if (!trackEvent) return;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: trackEvent,
+          lead_channel: trackEvent === 'zalo-lead' ? 'zalo' : 'phone_call',
+          lead_label: (el.innerText || '').trim().slice(0, 80),
+          page_path: window.location.pathname
+        });
+      }, true);
+    })();
   </script>
 </body>
 </html>
