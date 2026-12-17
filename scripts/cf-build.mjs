@@ -9,6 +9,7 @@ const moved = [];
 
 try {
   if (isCf) {
+    fs.rmSync(path.resolve('dist'), { recursive: true, force: true });
     fs.mkdirSync(hiddenDir, { recursive: true });
     for (const rel of targets) {
       const srcPath = path.resolve(rel);
