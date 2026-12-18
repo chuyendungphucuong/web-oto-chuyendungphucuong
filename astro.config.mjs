@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import sitemap from "@astrojs/sitemap";
 // @ts-check
 import { defineConfig } from 'astro/config';
@@ -7,7 +8,51 @@ import react from '@astrojs/react';
 
 const isCloudflareBuild = Boolean(process.env.WORKERS_CI || process.env.CF_PAGES || process.env.CF_BUILD);
 
-// https://astro.build/config
+const lastmodByPath = {};
+let dupRescuePath = '/danh-muc/xe-cuu-ho-giao-thong';
+
+try {
+  const navRaw = fs.readFileSync(new URL('./src/data/navigation.json', import.meta.url), 'utf8');
+  if (navRaw.includes('/danh-muc/xe-cuu-ho-giao-thong') && !navRaw.includes('/danh-muc/cuu-ho')) {
+    dupRescuePath = '/danh-muc/cuu-ho';
+  }
+} catch {}
+
+function toIsoLastmod(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const dmy = raw.trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    return dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0') + 'T08:00:00+07:00';
+  }
+  const parsed = new Date(raw);
+  return isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+try {
+  const postsRaw = JSON.parse(fs.readFileSync(new URL('./src/data/posts.json', import.meta.url), 'utf8'));
+  if (Array.isArray(postsRaw)) {
+    for (const p of postsRaw) {
+      if (!p?.slug || p?.isHidden) continue;
+      const iso = toIsoLastmod(p.updatedAt || p.date);
+      if (iso) lastmodByPath['/tin-tuc/' + p.slug] = iso;
+    }
+  }
+} catch {}
+
+const excludedSitemapPaths = [
+  '/cam-on',
+  '/404',
+  '/admin',
+  '/api',
+  '/danh-muc/all',
+  '/danh-muc/16-cho',
+  '/danh-muc/29-cho',
+  '/danh-muc/34-cho',
+  '/danh-muc/47-cho',
+  '/danh-muc/xe-nang-khac',
+  dupRescuePath
+];
+
 export default defineConfig({
   site: 'https://chuyendungphucuong.vn',
   output: isCloudflareBuild ? 'static' : 'server',
@@ -18,7 +63,28 @@ export default defineConfig({
           mode: 'standalone'
         })
       }),
-  integrations: [react(), sitemap()],
+  integrations: [
+    react(),
+    sitemap({
+      filter: (page) => {
+        try {
+          const pathname = new URL(page).pathname.replace(/\/+$/, '') || '/';
+          return !excludedSitemapPaths.some((ex) => pathname === ex || pathname.startsWith(ex + '/'));
+        } catch {
+          return true;
+        }
+      },
+      serialize: (item) => {
+        try {
+          const pathname = new URL(item.url).pathname.replace(/\/+$/, '') || '/';
+          if (lastmodByPath[pathname]) {
+            return { ...item, lastmod: lastmodByPath[pathname] };
+          }
+        } catch {}
+        return item;
+      }
+    })
+  ],
   vite: {
     plugins: [tailwindcss()]
   }

@@ -7,11 +7,13 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  canonicalUrl?: string;
+  noindex?: boolean;
 }
 
 const {
   title = "Ô TÔ PHÚ CƯỜNG - NHÀ CUNG CẤP VÀ SẢN XUẤT Ô TÔ CHUYÊN DÙNG",
-  description = "Ô Tô Phú Cường chuyên cung cấp và sản xuất các dòng ô tô chuyên dùng, xe tải, xe bồn xitec, xe cẩu, xe cứu hộ và ô tô khách. Hỗ trợ trả góp đến 90%, giao xe toàn quốc. Hotline/Zalo: 0922 77 77 03.",
+  description = "Ô Tô Phú Cường chuyên cung cấp và sản xuất các dòng ô tô chuyên dùng, xe tải, xe bồn xitec, xe cẩu, xe cứu hộ và ô tô khách. Hỗ trợ vay ngân hàng 65% – 85%, giao xe toàn quốc. Hotline/Zalo: 0922 77 77 03.",
   image = "/og-logo.jpg"
 } = Astro.props;
 
@@ -275,7 +277,7 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
       <div>
         <span class="text-lg font-black text-white block mb-1">Ô TÔ PHÚ CƯỜNG</span>
         <span class="text-xs font-bold text-red-400 uppercase block mb-3">Nhà Cung Cấp Và Sản Xuất Ô Tô Chuyên Dùng</span>
-        <p class="leading-relaxed">Đơn vị uy tín hàng đầu trong lĩnh vực phân phối, đóng mới xe chuyên dùng và ô tô khách tại miền Nam. Hỗ trợ vay ngân hàng đến 90%.</p>
+        <p class="leading-relaxed">Đơn vị uy tín hàng đầu trong lĩnh vực phân phối, đóng mới xe chuyên dùng và ô tô khách tại miền Nam. Hỗ trợ vay ngân hàng 65% – 85%.</p>
         <div class="pt-2">
           <a href="/chinh-sach-bao-mat" class="inline-flex items-center gap-1 text-xs text-blue-200/90 hover:text-white transition">
             <span>🔒</span> <span class="underline underline-offset-2">Chính sách bảo mật thông tin</span>

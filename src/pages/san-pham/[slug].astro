@@ -51,8 +51,6 @@ const rolloutRangesByRatio = {
   '40%': buildRoundedCapitalRange(vehicle, 0.40),
   '50%': buildRoundedCapitalRange(vehicle, 0.50)
 };
-const lowDownPayment = roundedDownPaymentTrieu > 0 ? roundedDownPaymentTrieu * 1000000 : 180000000;
-const highDownPayment = rolloutRangesByRatio['20%'].maxTrieu > 0 ? rolloutRangesByRatio['20%'].maxTrieu * 1000000 : 380000000;
 const fullImages = images.map((img: string) => img.startsWith('http') ? img : `https://chuyendungphucuong.vn${img}`);
 
 const additionalProperties = [
@@ -80,59 +78,12 @@ const productSchema = {
     "@type": "Brand",
     "name": vehicle.brand || "Ô Tô Phú Cường"
   },
-  ...(additionalProperties.length > 0 ? { "additionalProperty": additionalProperties } : {}),
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.9",
-    "bestRating": "5",
-    "worstRating": "1",
-    "ratingCount": "28",
-    "reviewCount": "28"
+  "manufacturer": {
+    "@type": "Organization",
+    "name": "Ô Tô Chuyên Dùng Phú Cường",
+    "url": "https://chuyendungphucuong.vn"
   },
-  "review": [
-    {
-      "@type": "Review",
-      "author": {
-        "@type": "Person",
-        "name": "Khách hàng Doanh nghiệp Vận tải"
-      },
-      "datePublished": "2026-10-15",
-      "reviewBody": `${vehicle.name} đóng thùng/thiết bị chuyên dùng sắc nét, đúng thông số hồ sơ thiết kế đăng kiểm, hỗ trợ thủ tục vay ngân hàng và giao xe rất nhanh chóng.`,
-      "reviewRating": {
-        "@type": "Rating",
-        "ratingValue": "5",
-        "bestRating": "5",
-        "worstRating": "1"
-      }
-    }
-  ],
-  "offers": {
-    "@type": "AggregateOffer",
-    "url": `https://chuyendungphucuong.vn/san-pham/${vehicle.slug}`,
-    "priceCurrency": "VND",
-    "lowPrice": lowDownPayment,
-    "highPrice": highDownPayment,
-    "offerCount": 3,
-    "itemCondition": "https://schema.org/NewCondition",
-    "availability": "https://schema.org/InStock",
-    "seller": {
-      "@type": "AutoDealer",
-      "name": "Ô Tô Chuyên Dùng Phú Cường",
-      "image": "https://chuyendungphucuong.vn/Logo.png",
-      "logo": "https://chuyendungphucuong.vn/Logo.png",
-      "url": "https://chuyendungphucuong.vn",
-      "telephone": "+84922777703",
-      "priceRange": "$$",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "2466 Lê Khả Phiêu, Xã Bình Chánh",
-        "addressLocality": "TP. Hồ Chí Minh",
-        "addressRegion": "TP. Hồ Chí Minh",
-        "postalCode": "700000",
-        "addressCountry": "VN"
-      }
-    }
-  }
+  ...(additionalProperties.length > 0 ? { "additionalProperty": additionalProperties } : {})
 };
 
 // 2. Tạo cấu trúc BreadcrumbList Schema giúp hiển thị đường dẫn phân cấp trên Google Search
@@ -824,7 +775,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
               </li>
               <li class="flex items-start gap-2">
                 <span class="text-emerald-600 font-bold">✔</span>
-                <span><strong>Tài chính &amp; Trả góp:</strong> Hỗ trợ vay ngân hàng 70% – 85%, giao xe &amp; hồ sơ đăng kiểm trọn gói.</span>
+                <span><strong>Tài chính &amp; Trả góp:</strong> Hỗ trợ vay ngân hàng 65% – 85%, giao xe &amp; hồ sơ đăng kiểm trọn gói.</span>
               </li>
             </ul>
           </div>
@@ -1175,7 +1126,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           <div class="absolute bottom-3 left-3.5 right-3.5 flex flex-col sm:flex-row sm:items-end justify-between gap-2 z-10 pointer-events-none">
             <div class="space-y-0.5 max-w-xl">
               <p class="text-white font-extrabold text-xs sm:text-sm break-words leading-snug drop-shadow">${pageHeading}</p>
-              <p class="text-amber-300 font-bold text-[11px] sm:text-xs">Quay thực tế tại xưởng &amp; bãi xe Phú Cường • Hỗ trợ trả góp 85%</p>
+              <p class="text-amber-300 font-bold text-[11px] sm:text-xs">Quay thực tế tại xưởng &amp; bãi xe Phú Cường • Hỗ trợ vay 65% – 85%</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-[11px] text-slate-200 font-medium hidden sm:inline">🎬 Bấm để xem</span>
