@@ -86,3 +86,26 @@ export function buildPublicCapitalRanges(v) {
   }
   return out;
 }
+
+export function isUsedVehicle(v) {
+  if (!v) return false;
+  const norm = (str) =>
+    String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .trim();
+  const slug = norm(v.slug);
+  const subKey = norm(v.subKey);
+  const subCat = norm(v.subCategory);
+  const cat = norm(v.category);
+  const name = norm(v.name);
+  return (
+    cat === 'xe-cu' ||
+    slug.startsWith('xe-cu-') ||
+    (subKey.includes('cu') && !subKey.includes('cuu-ho')) ||
+    subCat.includes('xe cu') ||
+    name.startsWith('xe cu ')
+  );
+}

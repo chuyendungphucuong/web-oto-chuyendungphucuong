@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import LocalShowroomFooter from '../../components/LocalShowroomFooter.astro';
 import { allVehicles } from '../../data/vehicles.js';
 import { FINANCIAL_CONFIG } from '../../data/config.js';
-import { calcStartingCapitalTrieu, calcUpgradeTierShift, buildRoundedCapitalRange } from '../../utils/capitalHelper.js';
+import { calcStartingCapitalTrieu, calcUpgradeTierShift, buildRoundedCapitalRange, isUsedVehicle } from '../../utils/capitalHelper.js';
 import postsData from '../../data/posts.json';
 
 export function getStaticPaths() {
@@ -44,6 +44,7 @@ const fixedServiceAndPlate = FINANCIAL_CONFIG.serviceAndInspectionFee + FINANCIA
 
 // 1. Tạo cấu trúc Product Schema + AggregateOffer (Chuẩn Google Rich Snippets & Bảo mật giá gốc)
 const basePublicPrice = Number(vehicle.price || 0);
+const isUsedCar = isUsedVehicle(vehicle);
 const roundedDownPaymentTrieu = calcStartingCapitalTrieu(vehicle);
 const rolloutRangesByRatio = {
   '20%': buildRoundedCapitalRange(vehicle, 0.20),
@@ -83,7 +84,19 @@ const productSchema = {
     "name": "Ô Tô Chuyên Dùng Phú Cường",
     "url": "https://chuyendungphucuong.vn"
   },
-  ...(additionalProperties.length > 0 ? { "additionalProperty": additionalProperties } : {})
+  ...(additionalProperties.length > 0 ? { "additionalProperty": additionalProperties } : {}),
+  ...(isUsedCar && basePublicPrice > 0
+    ? {
+        "offers": {
+          "@type": "Offer",
+          "url": `https://chuyendungphucuong.vn/san-pham/${vehicle.slug}`,
+          "priceCurrency": "VND",
+          "price": basePublicPrice,
+          "itemCondition": "https://schema.org/UsedCondition",
+          "availability": "https://schema.org/InStock"
+        }
+      }
+    : {})
 };
 
 // 2. Tạo cấu trúc BreadcrumbList Schema giúp hiển thị đường dẫn phân cấp trên Google Search
@@ -157,7 +170,7 @@ function buildKeyTakeaways(v, specsObj, specialObj) {
     const kl = k.toLowerCase();
     const vs = String(val).trim();
     if (!vs) continue;
-    if (!payload && (kl.includes("tải trọng cho phép") || kl.includes("tải trọng chuyên chở") || kl.includes("khối lượng hàng") || kl.includes("tải trọng chở") || kl.includes("thể tích"))) {
+    if (!payload && !kl.includes("tổng") && !kl.includes("toàn bộ") && (kl.includes("tải trọng cho phép") || kl.includes("tải trọng chuyên chở") || kl.includes("khối lượng hàng") || kl.includes("tải trọng chở") || kl.includes("thể tích"))) {
       payload = `${k}: ${vs}`;
     }
     if (!totalWeight && (kl.includes("tổng tải") || kl.includes("khối lượng toàn bộ"))) {
@@ -209,7 +222,7 @@ function extractShortBadge(v) {
       const m = vs.match(/(\d+(?:[.,]\d+)?)\s*(?:khối|m3|m³)/i);
       if (m) badges.push(`🛢️ Bồn ${m[1]} Khối`);
     }
-    if (kl.includes("tải trọng cho phép") || kl.includes("khối lượng hàng") || kl.includes("tải trọng chở")) {
+    if (!kl.includes("tổng") && !kl.includes("toàn bộ") && (kl.includes("tải trọng cho phép") || kl.includes("tải trọng chuyên chở") || kl.includes("khối lượng hàng") || kl.includes("tải trọng chở"))) {
       const kgM = vs.match(/(\d{1,2}\.\d{3}|\d{3,5})\s*kg/i);
       if (kgM) {
         const ton = (parseFloat(kgM[1].replace(".", "")) / 1000).toFixed(2).replace(/\.?0+$/, "");
@@ -661,29 +674,48 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           <h1 class="text-2xl lg:text-3xl font-extrabold text-gray-900 mb-4 leading-snug">{vehicle.name}</h1>
           
           <div class="bg-gradient-to-br from-blue-50 via-white to-blue-50/70 text-slate-900 p-5 rounded-2xl mb-6 border-2 border-blue-200 shadow-sm space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/80 pb-2.5">
-              <span class="text-xs font-extrabold text-blue-900 uppercase tracking-wider">💳 Vốn đối ứng từ:</span>
-              <span class="text-[11px] font-bold text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full">Hỗ trợ vay 65% – 85%</span>
-            </div>
-
-            {roundedDownPaymentTrieu > 0 ? (
-              <div>
-                <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
-                  {roundedDownPaymentTrieu.toLocaleString('vi-VN')} Triệu đồng
-                </p>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Áp dụng cấu hình tiêu chuẩn, dự kiến lăn bánh tại TP.HCM (đã gồm lệ phí trước bạ, bảo hiểm TNDS, phí đường bộ &amp; đăng kiểm). Chi phí thực tế thay đổi theo vật liệu bồn (SS400 / Inox 304), tùy chọn nâng cấp và tỉnh đăng ký.
-                </p>
-              </div>
+            {isUsedCar && basePublicPrice > 0 ? (
+              <>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-2.5">
+                  <span class="text-xs font-extrabold text-emerald-900 uppercase tracking-wider">🏷️ Giá bán công khai (Xe cũ):</span>
+                  <span class="text-[11px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full">Pháp lý rõ ràng • Sang tên ngay</span>
+                </div>
+                <div>
+                  <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
+                    {basePublicPrice.toLocaleString('vi-VN')} đ
+                  </p>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Giá bán công khai xe đã qua sử dụng tại Ô Tô Chuyên Dùng Phú Cường. Quý khách đến xem xe thực tế tại 2466 Lê Khả Phiêu, Bình Chánh để kiểm tra máy móc và thương lượng trực tiếp.
+                  </p>
+                </div>
+              </>
             ) : (
-              <div>
-                <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
-                  Liên hệ tư vấn vốn đối ứng
-                </p>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Áp dụng cấu hình tiêu chuẩn, dự kiến lăn bánh tại TP.HCM. Chi phí thực tế thay đổi theo vật liệu bồn (SS400 / Inox 304), tùy chọn nâng cấp và tỉnh đăng ký.
-                </p>
-              </div>
+              <>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/80 pb-2.5">
+                  <span class="text-xs font-extrabold text-blue-900 uppercase tracking-wider">💳 Vốn đối ứng từ:</span>
+                  <span class="text-[11px] font-bold text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full">Hỗ trợ vay 65% – 85%</span>
+                </div>
+
+                {roundedDownPaymentTrieu > 0 ? (
+                  <div>
+                    <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
+                      {roundedDownPaymentTrieu.toLocaleString('vi-VN')} Triệu đồng
+                    </p>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                      Áp dụng cấu hình tiêu chuẩn, dự kiến lăn bánh tại TP.HCM (đã gồm lệ phí trước bạ, bảo hiểm TNDS, phí đường bộ &amp; đăng kiểm). Chi phí thực tế thay đổi theo vật liệu bồn (SS400 / Inox 304), tùy chọn nâng cấp và tỉnh đăng ký.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
+                      Liên hệ tư vấn vốn đối ứng
+                    </p>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                      Áp dụng cấu hình tiêu chuẩn, dự kiến lăn bánh tại TP.HCM. Chi phí thực tế thay đổi theo vật liệu bồn (SS400 / Inox 304), tùy chọn nâng cấp và tỉnh đăng ký.
+                    </p>
+                  </div>
+                )}
+              </>
             )}
 
             <div class="bg-white border border-blue-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
@@ -1026,7 +1058,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                 </div>
                 <div class="px-3.5 pb-3.5 pt-2 border-t border-gray-100 flex items-center justify-between">
                   <span class="text-xs font-extrabold text-red-600">
-                    {calcStartingCapitalTrieu(rel) > 0 ? `Vốn đối ứng từ ${calcStartingCapitalTrieu(rel).toLocaleString("vi-VN")} Triệu` : "Liên hệ tư vấn"}
+                    {isUsedVehicle(rel) && Number(rel.price || 0) > 0 ? `Giá: ${Number(rel.price).toLocaleString("vi-VN")} đ` : calcStartingCapitalTrieu(rel) > 0 ? `Vốn đối ứng từ ${calcStartingCapitalTrieu(rel).toLocaleString("vi-VN")} Triệu` : "Liên hệ tư vấn"}
                   </span>
                   <span class="text-[11px] font-bold text-blue-600 group-hover:translate-x-0.5 transition">
                     So sánh &rarr;
