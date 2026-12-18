@@ -1,3 +1,4 @@
+import navigation from '../data/navigation.json';
 import { FINANCIAL_CONFIG } from '../data/config.js';
 import financialSettings from '../data/financial-settings.json';
 
@@ -86,13 +87,57 @@ export function buildPublicCapitalRanges(v) {
   }
   return out;
 }
+function extractSubKeyFromUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw.includes('cat=')) {
+    return raw.split('cat=')[1].split('&')[0].replace(/\/+$/, '').trim().toLowerCase();
+  }
+  if (raw.includes('/danh-muc/')) {
+    return raw.split('/danh-muc/')[1].split('?')[0].replace(/\/+$/, '').trim().toLowerCase();
+  }
+  return '';
+}
+
+function collectUsedSubKeys(navData) {
+  const keys = new Set(['xe-cu']);
+  const collectAllUrls = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach(collectAllUrls);
+      return;
+    }
+    const sk = extractSubKeyFromUrl(node.url || node.href);
+    if (sk) keys.add(sk);
+    for (const val of Object.values(node)) {
+      if (val && typeof val === 'object') collectAllUrls(val);
+    }
+  };
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    const u = String(node.url || node.href || '').toLowerCase();
+    if (u === '/danh-muc/xe-cu' || u.endsWith('/danh-muc/xe-cu/') || u.includes('cat=xe-cu')) {
+      collectAllUrls(node);
+      return;
+    }
+    for (const val of Object.values(node)) {
+      if (val && typeof val === 'object') walk(val);
+    }
+  };
+  walk(navData);
+  return keys;
+}
+
+const USED_MENU_SUBKEYS = collectUsedSubKeys(navigation);
 
 export function isUsedVehicle(v) {
   if (!v) return false;
-  if (v.isUsed === true || v.condition === 'used' || v.isPublicPrice === true) return true;
-  const slug = String(v.slug || '').toLowerCase();
-  return (
-    slug === 'xe-cu-suzuki-xl7-2022-mau-xam-gia-300-trieu' ||
-    slug === 'xe-cu-kia-carnival-signature-may-dau-2022-len-ghe-vip'
-  );
+  if (v.condition === 'used' || v.isUsed === true || v.isPublicPrice === true) return true;
+  const cat = String(v.category || '').trim().toLowerCase();
+  const subKey = String(v.subKey || '').trim().toLowerCase();
+  return cat === 'xe-cu' || (subKey !== '' && USED_MENU_SUBKEYS.has(subKey));
 }
