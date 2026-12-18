@@ -387,28 +387,186 @@ const ogImageUrl = image && image.startsWith("/") ? `${siteOrigin}${image}` : im
     });
   </script>
 
+  
+  <!-- HỘP THOẠI TẠO SẴN & SAO CHÉP TIN NHẮN ZALO TOÀN TRANG -->
+  <div id="globalZaloHelperModal" class="hidden fixed inset-0 z-[90] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-blue-200 overflow-hidden">
+      <div class="bg-blue-700 text-white px-5 py-3.5 flex items-center justify-between gap-2">
+        <div>
+          <span class="block text-[10px] font-black uppercase tracking-wider text-amber-300">Tư Vấn Nhanh • Mr. Hoàng Vũ</span>
+          <h3 class="text-sm sm:text-base font-extrabold leading-snug">💬 Tin Nhắn Tư Vấn Đã Tạo Sẵn</h3>
+        </div>
+        <button type="button" id="btnCloseGlobalZaloModal" aria-label="Đóng" class="w-8 h-8 rounded-full bg-white/15 hover:bg-red-600 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3.5">
+        <p id="globalZaloCopyStatus" class="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 leading-relaxed">
+          ✅ Đã tự động sao chép sẵn nội dung bên dưới!
+        </p>
+
+        <div>
+          <label for="globalZaloMsgBox" class="block text-[11px] font-bold text-slate-600 mb-1">Nội dung gửi tới Zalo 0922 77 77 03 (có thể sửa thêm nếu cần):</label>
+          <textarea
+            id="globalZaloMsgBox"
+            rows="4"
+            class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:border-blue-600 outline-none leading-relaxed"
+          ></textarea>
+        </div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          📌 <strong>Hướng dẫn:</strong> Bấm nút màu xanh bên dưới để mở Zalo, sau đó chạm vào khung nhập tin nhắn và chọn <strong>Dán (Paste) → Gửi</strong>.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <button
+            type="button"
+            id="btnGlobalZaloRecopy"
+            class="sm:col-span-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer"
+          >
+            📋 Chép lại
+          </button>
+          <a
+            id="btnGlobalZaloOpenLink"
+            data-zalo-direct="1"
+            href="https://zalo.me/0922777703"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="sm:col-span-8 bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-center text-xs sm:text-sm transition shadow-md flex items-center justify-center gap-1.5"
+          >
+            💬 Mở Zalo 0922 77 77 03 ngay &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script is:inline>
     (function () {
       if (window.__gtmLeadTrackingInit) return;
       window.__gtmLeadTrackingInit = true;
-      document.addEventListener('click', function (e) {
-        const el = e.target && e.target.closest ? e.target.closest('[data-track]') : null;
-        if (!el) return;
-        const trackEvent = el.getAttribute('data-track');
-        if (trackEvent) {
-          window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({
-            event: trackEvent,
-            lead_channel: trackEvent === 'zalo-lead' ? 'zalo' : 'phone_call',
-            lead_label: (el.innerText || '').trim().slice(0, 80),
-            page_path: window.location.pathname
-          });
-        }
-        if (el.classList && el.classList.contains('btn-zalo-autocopy') && el.hasAttribute('data-zalo-context') && !window.__productZaloHandlerActive) {
-          const ctx = (el.getAttribute('data-zalo-context') || '').trim();
-          if (ctx && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText('Chào Mr. Hoàng Vũ, tôi cần tư vấn kỹ thuật và báo giá xuất xưởng liên quan đến: ' + ctx + '.').catch(function () {});
+
+      window.pcCopyTextSync = function (text) {
+        var str = String(text || '').trim();
+        if (!str) return false;
+        var copied = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = str;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, str.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) {}
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(str).catch(function () {});
+            copied = true;
           }
+        } catch (err) {}
+        return copied;
+      };
+
+      function getDefaultZaloMessage(triggerEl) {
+        if (typeof window.__getZaloLeadMessage === 'function') {
+          try {
+            var custom = window.__getZaloLeadMessage();
+            if (custom) return custom;
+          } catch (e) {}
+        }
+        var ctx = triggerEl && triggerEl.getAttribute ? (triggerEl.getAttribute('data-zalo-context') || '').trim() : '';
+        if (!ctx) {
+          var h1 = document.querySelector('h1');
+          ctx = h1 ? (h1.textContent || '').trim() : '';
+        }
+        if (ctx) {
+          return 'Chào Mr. Hoàng Vũ, tôi cần tư vấn kỹ thuật và nhận bảng báo giá xuất xưởng cho: ' + ctx + '.';
+        }
+        return 'Chào Mr. Hoàng Vũ, tôi cần tư vấn cấu hình xe chuyên dùng và bảng báo giá lăn bánh mới nhất tại Ô Tô Phú Cường.';
+      }
+
+      window.pcOpenZaloWithMessage = function (messageText) {
+        var msg = String(messageText || '').trim() || getDefaultZaloMessage(null);
+        var copied = window.pcCopyTextSync(msg);
+
+        var modal = document.getElementById('globalZaloHelperModal');
+        var msgBox = document.getElementById('globalZaloMsgBox');
+        var statusEl = document.getElementById('globalZaloCopyStatus');
+
+        if (msgBox) msgBox.value = msg;
+        if (statusEl) {
+          statusEl.textContent = copied
+            ? '✅ Đã tự động sao chép sẵn nội dung! Anh/chị chỉ cần bấm Mở Zalo rồi Dán (Paste) vào khung chat.'
+            : 'ℹ️ Anh/chị bấm nút "Chép lại" rồi bấm Mở Zalo để dán vào khung chat nhé.';
+        }
+        if (modal) {
+          modal.classList.remove('hidden');
+        } else {
+          window.open('https://zalo.me/0922777703', '_blank', 'noopener,noreferrer');
+        }
+      };
+
+      var zaloModal = document.getElementById('globalZaloHelperModal');
+      var btnCloseZalo = document.getElementById('btnCloseGlobalZaloModal');
+      var btnRecopyZalo = document.getElementById('btnGlobalZaloRecopy');
+      var btnOpenZaloLink = document.getElementById('btnGlobalZaloOpenLink');
+      var zaloMsgBox = document.getElementById('globalZaloMsgBox');
+      var zaloStatusEl = document.getElementById('globalZaloCopyStatus');
+
+      btnCloseZalo && btnCloseZalo.addEventListener('click', function () {
+        zaloModal && zaloModal.classList.add('hidden');
+      });
+      zaloModal && zaloModal.addEventListener('click', function (e) {
+        if (e.target === zaloModal) zaloModal.classList.add('hidden');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && zaloModal && !zaloModal.classList.contains('hidden')) {
+          zaloModal.classList.add('hidden');
+        }
+      });
+      btnRecopyZalo && btnRecopyZalo.addEventListener('click', function () {
+        var txt = zaloMsgBox ? zaloMsgBox.value : '';
+        window.pcCopyTextSync(txt);
+        if (zaloStatusEl) {
+          zaloStatusEl.textContent = '✅ Đã sao chép lại vào bộ nhớ tạm! Bấm Mở Zalo và Dán vào khung chat.';
+        }
+      });
+      btnOpenZaloLink && btnOpenZaloLink.addEventListener('click', function () {
+        var txt = zaloMsgBox ? zaloMsgBox.value : '';
+        if (txt) window.pcCopyTextSync(txt);
+        setTimeout(function () {
+          zaloModal && zaloModal.classList.add('hidden');
+        }, 250);
+      });
+
+      document.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+
+        var trackEl = target.closest('[data-track]');
+        if (trackEl) {
+          var trackEvent = trackEl.getAttribute('data-track');
+          if (trackEvent) {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+              event: trackEvent,
+              lead_channel: trackEvent === 'zalo-lead' ? 'zalo' : 'phone_call',
+              lead_label: (trackEl.innerText || '').trim().slice(0, 80),
+              page_path: window.location.pathname
+            });
+          }
+        }
+
+        var zaloAnchor = target.closest('a[href*="zalo.me/0922777703"]');
+        if (zaloAnchor && zaloAnchor.getAttribute('data-zalo-direct') !== '1') {
+          e.preventDefault();
+          window.pcOpenZaloWithMessage(getDefaultZaloMessage(zaloAnchor));
         }
       }, true);
     })();

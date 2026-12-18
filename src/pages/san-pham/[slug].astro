@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import LocalShowroomFooter from '../../components/LocalShowroomFooter.astro';
 import { allVehicles } from '../../data/vehicles.js';
 import { FINANCIAL_CONFIG } from '../../data/config.js';
+import { calcStartingCapitalTrieu, calcUpgradeTierShift, buildRoundedCapitalRange } from '../../utils/capitalHelper.js';
 import postsData from '../../data/posts.json';
 
 export function getStaticPaths() {
@@ -43,24 +44,15 @@ const fixedServiceAndPlate = FINANCIAL_CONFIG.serviceAndInspectionFee + FINANCIA
 
 // 1. Tạo cấu trúc Product Schema + AggregateOffer (Chuẩn Google Rich Snippets & Bảo mật giá gốc)
 const basePublicPrice = Number(vehicle.price || 0);
-const roundedDownPaymentTrieu = basePublicPrice > 0 ? Math.max(10, Math.floor((basePublicPrice * 0.2) / 10000000) * 10) : 0;
-const lowDownPayment = roundedDownPaymentTrieu > 0 ? roundedDownPaymentTrieu * 1000000 : 150000000;
-const highDownPayment = basePublicPrice > 0 ? Math.max(lowDownPayment + 20000000, Math.round((basePublicPrice * 0.28) / 10000000) * 10000000) : 350000000;
-
-const estRegFee = basePublicPrice * 0.02;
-const estFixedFees = Number(dynamicRoadTax || 0) + Number(dynamicInsuranceTNDS || 0) + Number(fixedServiceAndPlate || 0);
-function buildRoundedCapitalRange(downRatio: number) {
-  if (basePublicPrice <= 0) return { minTrieu: 0, maxTrieu: 0 };
-  const rawMin = (basePublicPrice * downRatio + estRegFee + estFixedFees) / 1000000;
-  const minTrieu = Math.max(15, Math.floor(rawMin / 10) * 10);
-  const maxTrieu = Math.max(minTrieu + 30, Math.ceil((rawMin * 1.07 + 15) / 10) * 10);
-  return { minTrieu, maxTrieu };
-}
+const roundedDownPaymentTrieu = calcStartingCapitalTrieu(vehicle);
 const rolloutRangesByRatio = {
-  '20%': buildRoundedCapitalRange(0.20),
-  '30%': buildRoundedCapitalRange(0.30),
-  '40%': buildRoundedCapitalRange(0.40)
+  '20%': buildRoundedCapitalRange(vehicle, 0.20),
+  '30%': buildRoundedCapitalRange(vehicle, 0.30),
+  '40%': buildRoundedCapitalRange(vehicle, 0.40),
+  '50%': buildRoundedCapitalRange(vehicle, 0.50)
 };
+const lowDownPayment = roundedDownPaymentTrieu > 0 ? roundedDownPaymentTrieu * 1000000 : 180000000;
+const highDownPayment = rolloutRangesByRatio['20%'].maxTrieu > 0 ? rolloutRangesByRatio['20%'].maxTrieu * 1000000 : 380000000;
 const fullImages = images.map((img: string) => img.startsWith('http') ? img : `https://chuyendungphucuong.vn${img}`);
 
 const additionalProperties = [
@@ -603,6 +595,8 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                     <option value="20%" selected>Trả trước 20% (Vay 80%)</option>
                     <option value="30%">Trả trước 30% (Vay 70%)</option>
                     <option value="40%">Trả trước 40% (Vay 60%)</option>
+                    <option value="50%">Trả trước 50% (Vay 50%)</option>
+                    <option value="100%">Trả thẳng 100% (Nhận ưu đãi tiền mặt)</option>
                   </select>
                 </div>
                 <div>
@@ -622,16 +616,33 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                 </div>
               </div>
 
-              <div class="bg-white border border-blue-200 rounded-xl p-3 space-y-1">
-                <span class="block text-[11px] font-bold text-slate-600 uppercase tracking-wide">Vốn chuẩn bị lăn bánh dự kiến:</span>
+              <div class="bg-white border border-blue-200 rounded-xl p-3 space-y-1.5">
+                <span id="rolloutCapitalLabel" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wide">Vốn chuẩn bị lăn bánh dự kiến:</span>
                 <p id="rolloutCapitalRangeText" class="text-base sm:text-lg font-black text-red-600 leading-snug">
                   {rolloutRangesByRatio['20%'].minTrieu > 0
                     ? `Khoảng ${rolloutRangesByRatio['20%'].minTrieu.toLocaleString('vi-VN')} – ${rolloutRangesByRatio['20%'].maxTrieu.toLocaleString('vi-VN')} triệu đồng`
-                    : 'Khoảng 20% giá trị xe + chi phí đăng ký tỉnh'}
+                    : 'Liên hệ nhận dự toán vốn lăn bánh'}
                 </p>
-                <p class="text-[11px] text-slate-500 leading-relaxed">
-                  Đã ước tính lệ phí trước bạ (2%), bảo hiểm TNDS, phí đường bộ, đăng kiểm &amp; định vị phù hiệu. Chọn tùy chọn nâng cấp bên phải để cập nhật khoảng vốn.
+                <p id="rolloutCapitalNote" class="text-[11px] text-slate-500 leading-relaxed">
+                  Áp dụng cấu hình tiêu chuẩn, đã ước tính lệ phí trước bạ (2%), bảo hiểm TNDS, phí đường bộ &amp; đăng kiểm. Chọn tùy chọn nâng cấp bên phải để cập nhật khoảng vốn.
                 </p>
+                <div id="cashOfferCtaBar" class="hidden pt-2 border-t border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <a
+                    href="tel:0922777703"
+                    data-track="call-lead"
+                    class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-2 px-3 rounded-lg text-center text-xs transition shadow-xs"
+                  >
+                    📞 Gọi nhận ưu đãi trả thẳng
+                  </a>
+                  <button
+                    type="button"
+                    id="btnCashOfferZalo"
+                    data-track="zalo-lead"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2 px-3 rounded-lg text-center text-xs transition shadow-xs cursor-pointer"
+                  >
+                    💬 Nhận giá trả thẳng qua Zalo
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -700,26 +711,26 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
           
           <div class="bg-gradient-to-br from-blue-50 via-white to-blue-50/70 text-slate-900 p-5 rounded-2xl mb-6 border-2 border-blue-200 shadow-sm space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/80 pb-2.5">
-              <span class="text-xs font-extrabold text-blue-900 uppercase tracking-wider">💳 Vốn đối ứng từ (~20%):</span>
+              <span class="text-xs font-extrabold text-blue-900 uppercase tracking-wider">💳 Vốn đối ứng từ:</span>
               <span class="text-[11px] font-bold text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full">Hỗ trợ vay 65% – 85%</span>
             </div>
 
             {roundedDownPaymentTrieu > 0 ? (
               <div>
                 <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
-                  Từ {roundedDownPaymentTrieu.toLocaleString('vi-VN')} Triệu đồng
+                  {roundedDownPaymentTrieu.toLocaleString('vi-VN')} Triệu đồng
                 </p>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Mức vốn dự kiến áp dụng cho cấu hình tiêu chuẩn tại xưởng Bình Chánh. Chi phí thực tế thay đổi tùy chọn vật liệu bồn (SS400 / Inox 304), cơ cấu chuyên dùng và hồ sơ lăn bánh từng tỉnh.
+                  Áp dụng cấu hình tiêu chuẩn, dự kiến lăn bánh tại TP.HCM (đã gồm lệ phí trước bạ, bảo hiểm TNDS, phí đường bộ &amp; đăng kiểm). Chi phí thực tế thay đổi theo vật liệu bồn (SS400 / Inox 304), tùy chọn nâng cấp và tỉnh đăng ký.
                 </p>
               </div>
             ) : (
               <div>
                 <p id="heroDownPaymentText" class="text-2xl lg:text-3xl font-black text-red-600 leading-tight">
-                  Từ ~20% cấu hình tiêu chuẩn
+                  Liên hệ tư vấn vốn đối ứng
                 </p>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Mức vốn dự kiến áp dụng cho cấu hình tiêu chuẩn tại xưởng Bình Chánh. Chi phí thực tế thay đổi tùy chọn vật liệu bồn (SS400 / Inox 304), cơ cấu chuyên dùng và hồ sơ lăn bánh từng tỉnh.
+                  Áp dụng cấu hình tiêu chuẩn, dự kiến lăn bánh tại TP.HCM. Chi phí thực tế thay đổi theo vật liệu bồn (SS400 / Inox 304), tùy chọn nâng cấp và tỉnh đăng ký.
                 </p>
               </div>
             )}
@@ -761,7 +772,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                       class="chk-upgrade-opt mt-0.5 w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
                       data-idx={idx}
                       data-name={opt.name}
-                      data-tier-shift={Math.max(0, Math.round((Number(opt.extraPrice || 0) * 0.2) / 10000000) * 10)}
+                      data-tier-shift={calcUpgradeTierShift(opt.extraPrice)}
                       data-specs={JSON.stringify(opt.specChanges || {})}
                     />
                     <div class="flex-1 min-w-0">
@@ -1064,7 +1075,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
                 </div>
                 <div class="px-3.5 pb-3.5 pt-2 border-t border-gray-100 flex items-center justify-between">
                   <span class="text-xs font-extrabold text-red-600">
-                    {rel.price && Number(rel.price) > 0 ? `Vốn từ ${Math.max(10, Math.floor((Number(rel.price) * 0.2) / 10000000) * 10).toLocaleString("vi-VN")} Triệu` : "Vốn từ ~20%"}
+                    {calcStartingCapitalTrieu(rel) > 0 ? `Vốn đối ứng từ ${calcStartingCapitalTrieu(rel).toLocaleString("vi-VN")} Triệu` : "Liên hệ tư vấn"}
                   </span>
                   <span class="text-[11px] font-bold text-blue-600 group-hover:translate-x-0.5 transition">
                     So sánh &rarr;
@@ -1485,9 +1496,24 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
       const ratioSel = document.getElementById('selectDownRatioTier');
       const provSel = document.getElementById('selectRolloutProvince');
       const rangeTextEl = document.getElementById('rolloutCapitalRangeText');
+      const labelEl = document.getElementById('rolloutCapitalLabel');
+      const noteEl = document.getElementById('rolloutCapitalNote');
+      const cashBarEl = document.getElementById('cashOfferCtaBar');
       if (!rangeTextEl) return;
 
       const ratioKey = ratioSel ? ratioSel.value : '20%';
+      if (ratioKey === '100%') {
+        if (labelEl) labelEl.innerText = 'Ưu đãi mua trả thẳng 100% tiền mặt:';
+        rangeTextEl.innerText = '🎁 Gọi ngay 0922 77 77 03 để nhận ưu đãi & chiết khấu tốt nhất khi trả thẳng';
+        if (noteEl) noteEl.innerText = 'Giá xuất xưởng và mức chiết khấu tiền mặt ưu tiên cho khách thanh toán 100% được gửi trực tiếp qua Hotline hoặc Zalo theo cấu hình thực tế và tỉnh lăn bánh.';
+        if (cashBarEl) cashBarEl.classList.remove('hidden');
+        return;
+      }
+
+      if (labelEl) labelEl.innerText = 'Vốn chuẩn bị lăn bánh dự kiến:';
+      if (noteEl) noteEl.innerText = 'Áp dụng cấu hình tiêu chuẩn, đã ước tính lệ phí trước bạ (2%), bảo hiểm TNDS, phí đường bộ & đăng kiểm. Chọn tùy chọn nâng cấp bên phải để cập nhật khoảng vốn.';
+      if (cashBarEl) cashBarEl.classList.add('hidden');
+
       const baseRange = (rolloutRangesByRatio && rolloutRangesByRatio[ratioKey]) || { minTrieu: 0, maxTrieu: 0 };
       const provOpt = provSel ? provSel.options[provSel.selectedIndex] : null;
       const provDelta = provOpt ? Number(provOpt.getAttribute('data-delta') || 0) : 0;
@@ -1498,7 +1524,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
         const finalMax = baseRange.maxTrieu + provDelta + upgShift;
         rangeTextEl.innerText = 'Khoảng ' + finalMin.toLocaleString('vi-VN') + ' – ' + finalMax.toLocaleString('vi-VN') + ' triệu đồng';
       } else {
-        rangeTextEl.innerText = 'Khoảng ' + ratioKey + ' giá trị xe + chi phí đăng ký tỉnh';
+        rangeTextEl.innerText = 'Liên hệ Zalo nhận dự toán vốn lăn bánh';
       }
     }
 
@@ -1515,21 +1541,26 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
         }
       });
       const upgLabel = upgs.length > 0 ? upgs.join(', ') : 'Cấu hình tiêu chuẩn';
+      if (ratioVal === '100%') {
+        return 'Chào Mr. Hoàng Vũ, tôi cần nhận báo giá xuất xưởng và ưu đãi chiết khấu tốt nhất khi trả thẳng 100% xe ' + carDisplayName + ', tùy chọn ' + upgLabel + ', lăn bánh tại ' + provVal + '.';
+      }
       return 'Chào Mr. Hoàng Vũ, tôi cần nhận bảng chiết tính chi tiết xe ' + carDisplayName + ', tùy chọn ' + upgLabel + ', trả trước ' + ratioVal + ', lăn bánh tại ' + provVal + '.';
     }
 
-    async function copyAndOpenZalo(feedbackEl) {
+
+    window.__getZaloLeadMessage = buildZaloLeadMessage;
+
+    function copyAndOpenZalo(feedbackEl) {
       const msg = buildZaloLeadMessage();
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(msg);
-        }
-      } catch (e) {}
       if (feedbackEl) {
         feedbackEl.classList.remove('hidden');
-        feedbackEl.innerText = '✅ Đã sao chép sẵn cấu hình xe! Đang mở Zalo 0922 77 77 03 — Anh/chị chỉ cần bấm Dán vào khung chat.';
+        feedbackEl.innerText = '✅ Đã tạo & sao chép sẵn cấu hình xe! Anh/chị bấm "Mở Zalo ngay" rồi Dán vào khung chat.';
       }
-      window.open('https://zalo.me/0922777703', '_blank', 'noopener,noreferrer');
+      if (typeof window.pcOpenZaloWithMessage === 'function') {
+        window.pcOpenZaloWithMessage(msg);
+      } else {
+        window.open('https://zalo.me/0922777703', '_blank', 'noopener,noreferrer');
+      }
     }
 
     document.getElementById('selectDownRatioTier')?.addEventListener('change', () => {
@@ -1541,6 +1572,9 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
       if (typeof updateInlineMessageField === 'function') updateInlineMessageField();
     });
     document.getElementById('btnZaloDetailQuote')?.addEventListener('click', () => {
+      copyAndOpenZalo(document.getElementById('zaloCopyFeedback'));
+    });
+    document.getElementById('btnCashOfferZalo')?.addEventListener('click', () => {
       copyAndOpenZalo(document.getElementById('zaloCopyFeedback'));
     });
     document.querySelectorAll('.btn-zalo-autocopy').forEach((btn) => {
@@ -1629,7 +1663,7 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
       if (Number(baseDownTrieu || 0) > 0) {
         const dpTrieu = (Number(baseDownTrieu) + totalTierShift).toLocaleString('vi-VN');
         const heroDp = document.getElementById('heroDownPaymentText');
-        if (heroDp) heroDp.innerText = 'Từ ' + dpTrieu + ' Triệu đồng';
+        if (heroDp) heroDp.innerText = dpTrieu + ' Triệu đồng';
       }
       updateTwoTierEstimator();
 
