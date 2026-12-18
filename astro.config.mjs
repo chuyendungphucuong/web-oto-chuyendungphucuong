@@ -55,6 +55,8 @@ try {
 } catch {}
 
 const excludedSitemapPaths = [
+  '/san-pham',
+  '/tin-tuc/mau-bai-viet',
   '/san-pham/mau-chuan',
   '/mau-chuan',
   '/cam-on',
@@ -87,7 +89,7 @@ export default defineConfig({
         try {
           const pathname = new URL(page).pathname.replace(/\/+$/, '') || '/';
           if (pathname.includes('mau-chuan') || pathname.includes('template') || pathname.includes('preview')) return false;
-      return !excludedSitemapPaths.some((ex) => pathname === ex || pathname.startsWith(ex + '/'));
+      return !excludedSitemapPaths.some((ex) => ex === '/san-pham' ? pathname === '/san-pham' : (pathname === ex || pathname.startsWith(ex + '/')));
         } catch {
           return true;
         }

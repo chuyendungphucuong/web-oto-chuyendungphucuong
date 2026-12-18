@@ -324,26 +324,21 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
 // === END STEP 2 ===
 
 
-function buildSeoProductTitle(rawName) {
-  let clean = String(rawName || 'Xe Chuyên Dùng Phú Cường').trim();
+function buildSeoProductTitle(v) {
   const suffix = ' | Phú Cường';
-  clean = clean
-    .replace(/\s*\([^)]*\)/g, '')
-    .replace(/\s*[–—-]\s*(Đời 2026|Nhập Khẩu Nguyên Chiếc|Giải Pháp[^–—-]*)$/i, '')
-    .replace(/\s+(Hệ Thống|Gắn|Sàn|Cầu|Bồn|Tải Trọng|Động Cơ)$/i, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  if (clean.length + suffix.length <= 65) return clean + suffix;
-  const parts = clean.split(/\s+(?=(?:Xả|Trục|Cẩu|Sàn|Tải|Bồn|Thùng|Inox|Khoang))/i);
-  let acc = '';
-  for (const p of parts) {
-    const next = acc ? acc + ' ' + p : p;
-    if ((next + suffix).length <= 65) acc = next;
-    else break;
+  if (v && typeof v === 'object' && v.seoTitle && String(v.seoTitle).trim()) {
+    const custom = String(v.seoTitle).trim();
+    return custom.includes('Phú Cường') ? custom : custom + suffix;
   }
-  return (acc || clean.slice(0, 65 - suffix.length).replace(/\s+\S*$/, '')).trim() + suffix;
+  const rawName = typeof v === 'string' ? v : (v?.name || 'Xe Chuyên Dùng Phú Cường');
+  let clean = String(rawName).trim();
+  // Chi bo ma model trong ngoac don o cuoi neu ten qua dai (> 72 ky tu), giu nguyen toan bo tu khoa chinh
+  if (clean.length > 72) {
+    clean = clean.replace(/\s*\([A-Z0-9\/-]{5,}\)$/i, '').trim();
+  }
+  return clean.includes('Phú Cường') ? clean : clean + suffix;
 }
-const seoPageTitle = buildSeoProductTitle(vehicle.name);
+const seoPageTitle = buildSeoProductTitle(vehicle);
 
 ---
 
