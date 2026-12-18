@@ -323,9 +323,25 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
   .slice(0, 3);
 // === END STEP 2 ===
 
+
+function buildSeoProductTitle(rawName) {
+  let clean = String(rawName || 'Xe Chuyên Dùng Phú Cường').trim();
+  const suffix = ' | Phú Cường';
+  const maxTotal = 65;
+  if (clean.length + suffix.length <= maxTotal) return clean + suffix;
+  // Bo cac cum trong ngoac don dai o cuoi hoac giua neu vuot 65 ky tu
+  let shortened = clean.replace(/\s*\([^)]{8,}\)/g, '').replace(/\s*[–—-]\s*[^–—-]{12,}$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (shortened.length + suffix.length <= maxTotal) return shortened + suffix;
+  const maxBody = maxTotal - suffix.length;
+  const cut = shortened.slice(0, maxBody);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 25 ? cut.slice(0, lastSpace) : cut).replace(/[,:;\-–—]+$/, '').trim() + suffix;
+}
+const seoPageTitle = buildSeoProductTitle(vehicle.name);
+
 ---
 
-<BaseLayout title={`${vehicle.name} | Ô Tô Chuyên Dùng Phú Cường`} description={vehicle.summary || vehicle.name} image={images[0]}>
+<BaseLayout title={seoPageTitle} description={vehicle.summary || vehicle.name} image={images[0]}>
   <!-- NHÚNG MÃ JSON-LD SCHEMA ẨN CHO SEO & AI OVERVIEWS -->
   <script type="application/ld+json" set:html={JSON.stringify(productSchema)} />
   <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />

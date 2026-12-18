@@ -39,6 +39,21 @@ try {
   }
 } catch {}
 
+
+try {
+  const categoriesDir = new URL('./src/data/categories/', import.meta.url);
+  for (const fname of fs.readdirSync(categoriesDir)) {
+    if (!fname.endsWith('.json')) continue;
+    const raw = JSON.parse(fs.readFileSync(new URL(fname, categoriesDir), 'utf8'));
+    const arr = Array.isArray(raw) ? raw : [];
+    for (const v of arr) {
+      if (!v?.slug || v?.isHidden) continue;
+      const iso = toIsoLastmod(v.updatedAt);
+      if (iso) lastmodByPath['/san-pham/' + v.slug] = iso;
+    }
+  }
+} catch {}
+
 const excludedSitemapPaths = [
   '/cam-on',
   '/404',
