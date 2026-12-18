@@ -266,7 +266,7 @@ const filteredVehicles = vehicleList.filter((v: any) => {
   const vSubCat = normalizeStr(v.subCategory || '');
   const vCat = normalizeStr(v.category || '');
   const normMenuTitle = normalizeStr(menuMatchedTitle);
-  const isUsedItem = (vSubKey.includes('cu') && !vSubKey.includes('cuu-ho')) || vSubCat.includes('xe cu') || vCat === 'xe-cu';
+  const isUsedItem = isUsedVehicle(v);
   const isBusItem = (vCat === 'xe-khach' || vSubKey.endsWith('-cho') || vSubKey.includes('limousine') || vSubCat.includes('khach')) && !vSubKey.includes('gia-cam');
 
   if (normCat === 'xe-cho-gia-cam') {

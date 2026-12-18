@@ -327,15 +327,21 @@ const relatedHandoverPosts = ((Array.isArray(postsData) ? postsData.filter((p) =
 function buildSeoProductTitle(rawName) {
   let clean = String(rawName || 'Xe Chuyên Dùng Phú Cường').trim();
   const suffix = ' | Phú Cường';
-  const maxTotal = 65;
-  if (clean.length + suffix.length <= maxTotal) return clean + suffix;
-  // Bo cac cum trong ngoac don dai o cuoi hoac giua neu vuot 65 ky tu
-  let shortened = clean.replace(/\s*\([^)]{8,}\)/g, '').replace(/\s*[–—-]\s*[^–—-]{12,}$/, '').replace(/\s{2,}/g, ' ').trim();
-  if (shortened.length + suffix.length <= maxTotal) return shortened + suffix;
-  const maxBody = maxTotal - suffix.length;
-  const cut = shortened.slice(0, maxBody);
-  const lastSpace = cut.lastIndexOf(' ');
-  return (lastSpace > 25 ? cut.slice(0, lastSpace) : cut).replace(/[,:;\-–—]+$/, '').trim() + suffix;
+  clean = clean
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s*[–—-]\s*(Đời 2026|Nhập Khẩu Nguyên Chiếc|Giải Pháp[^–—-]*)$/i, '')
+    .replace(/\s+(Hệ Thống|Gắn|Sàn|Cầu|Bồn|Tải Trọng|Động Cơ)$/i, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (clean.length + suffix.length <= 65) return clean + suffix;
+  const parts = clean.split(/\s+(?=(?:Xả|Trục|Cẩu|Sàn|Tải|Bồn|Thùng|Inox|Khoang))/i);
+  let acc = '';
+  for (const p of parts) {
+    const next = acc ? acc + ' ' + p : p;
+    if ((next + suffix).length <= 65) acc = next;
+    else break;
+  }
+  return (acc || clean.slice(0, 65 - suffix.length).replace(/\s+\S*$/, '')).trim() + suffix;
 }
 const seoPageTitle = buildSeoProductTitle(vehicle.name);
 

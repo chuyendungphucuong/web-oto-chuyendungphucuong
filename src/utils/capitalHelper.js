@@ -89,23 +89,10 @@ export function buildPublicCapitalRanges(v) {
 
 export function isUsedVehicle(v) {
   if (!v) return false;
-  const norm = (str) =>
-    String(str || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[đĐ]/g, 'd')
-      .trim();
-  const slug = norm(v.slug);
-  const subKey = norm(v.subKey);
-  const subCat = norm(v.subCategory);
-  const cat = norm(v.category);
-  const name = norm(v.name);
+  if (v.isUsed === true || v.condition === 'used' || v.isPublicPrice === true) return true;
+  const slug = String(v.slug || '').toLowerCase();
   return (
-    cat === 'xe-cu' ||
-    slug.startsWith('xe-cu-') ||
-    (subKey.includes('cu') && !subKey.includes('cuu-ho')) ||
-    subCat.includes('xe cu') ||
-    name.startsWith('xe cu ')
+    slug === 'xe-cu-suzuki-xl7-2022-mau-xam-gia-300-trieu' ||
+    slug === 'xe-cu-kia-carnival-signature-may-dau-2022-len-ghe-vip'
   );
 }

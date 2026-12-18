@@ -55,6 +55,8 @@ try {
 } catch {}
 
 const excludedSitemapPaths = [
+  '/san-pham/mau-chuan',
+  '/mau-chuan',
   '/cam-on',
   '/404',
   '/admin',
@@ -84,7 +86,8 @@ export default defineConfig({
       filter: (page) => {
         try {
           const pathname = new URL(page).pathname.replace(/\/+$/, '') || '/';
-          return !excludedSitemapPaths.some((ex) => pathname === ex || pathname.startsWith(ex + '/'));
+          if (pathname.includes('mau-chuan') || pathname.includes('template') || pathname.includes('preview')) return false;
+      return !excludedSitemapPaths.some((ex) => pathname === ex || pathname.startsWith(ex + '/'));
         } catch {
           return true;
         }
@@ -96,7 +99,8 @@ export default defineConfig({
             return { ...item, lastmod: lastmodByPath[pathname] };
           }
         } catch {}
-        return item;
+        const cleanUrl = item.url === 'https://chuyendungphucuong.vn/' ? item.url : item.url.replace(/\/+$/, '');
+      return { ...item, url: cleanUrl };
       }
     })
   ],
